@@ -1,0 +1,5 @@
+Boneco e animações: Universal Animation Library (Standard), de Quaternius.
+https://quaternius.com/packs/universalanimationlibrary.html
+Licença: CC0 1.0 Universal (domínio público).
+https://creativecommons.org/publicdomain/zero/1.0/
+Convertido por scripts/preparar_boneco.py.

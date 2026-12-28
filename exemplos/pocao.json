@@ -1,0 +1,21 @@
+{
+  "paleta": {"K": "#1B1424", "G": "#A9D8E6", "W": "#FFFFFF", "R": "#D8324F", "D": "#93203F", "P": "#F4687A", "C": "#B5793F", "B": "#7A4A28"},
+  "linhas": [
+    "......KKKK......",
+    ".....KCCBBK.....",
+    ".....KCCBBK.....",
+    ".....KKKKKK.....",
+    "......KWGK......",
+    "......KWGK......",
+    ".....KKGGKK.....",
+    "....KWGGGGGK....",
+    "...KWGGGGGGGK...",
+    "...KPPPPRRRRK...",
+    "..KPWPRRRRRRDK..",
+    "..KPWRRRRRRDDK..",
+    "..KPRRRPRRRDDK..",
+    "...KRRRRRRDDK...",
+    "....KDDDDDDK....",
+    ".....KKKKKK....."
+  ]
+}

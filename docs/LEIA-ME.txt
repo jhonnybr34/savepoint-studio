@@ -1,0 +1,212 @@
+SAVE POINT STUDIO    /    1.0.0    /    Windows 64 bits
+
+O CAMINHO MAIS CURTO • 1.0.0
+
+1. Adicionar → Imagens: traga a arte do personagem e aprove.
+2. Selecione a arte e clique em Animar no boneco 3D. Escolha a ação, o ângulo e 4 ou 6 desenhos.
+3. Pedir ao GPT → Mandar ao GPT. O Codex abre uma conversa nova com o pedido escrito. Aperte Enter lá.
+4. A animação chega em Para revisar, já separada em quadros. Aprove, recuse ou use Marcar erros ou Refazer tudo e diga o que saiu errado.
+
+GUIA NA TELA. Em Ajuda, escolha um assunto e clique em Mostrar na tela. O Studio aponta cada botão e avança quando você usa. Dá para pular, sair e refazer.
+
+ONDE FICA CADA COISA
+
+À esquerda ficam os projetos e as bibliotecas. Em cima ficam as ações.
+• Pedir arte ao GPT: descreva, escolha até três imagens e o estilo do desenho.
+• Animar: boneco 3D, quadros soltos, folhas de sprites e vídeo.
+• Adicionar: imagens, notas e a página aberta no Affinity.
+• Desenhar: o ateliê, para quando você quiser mexer à mão.
+• Mais opções: estilo do projeto, agentes, busca por descrição, exportar e excluir.
+O painel da direita muda conforme a ficha e destaca o próximo passo. Em Mais ficam nome e notas, linha do tempo, buscas por semelhança, cópia e exclusão.
+
+FUNÇÃO DAS IMAGENS. Cada imagem marcada tem uma função. Personagem manda no rosto, na roupa e nas cores. Pose manda só na posição. Estilo manda só no acabamento, e os objetos dela não são copiados. Objeto é algo que deve aparecer. Referência é apoio geral.
+
+LIGAR A IA. Conexões → Copiar guia para a IA. Cole no chat do seu assistente e ele configura o resto com você. Serve também para mandar a outra pessoa.
+
+BONECO 3D E AJUSTE DE PIXELS • 0.9
+
+PERSONAGENS. Abra um projeto e clique em Personagens. Cada linha é uma ação e cada coluna é uma direção. Clique num espaço vazio para pedir a arte ou para usar uma ficha pronta. Pôr fichas prontas junta várias artes de uma vez.
+
+VERSÕES. Em Personagens, Nova versão cria a mesma personagem com outra roupa, cabelo, rosto ou acessório: descreva só o que muda e clique nos espaços vazios para pedir. Marcando só Cores, a troca é feita aqui mesmo, sem IA. Na pixel art por letras, a IA entrega as partes com nome: escolha Cabelo, Roupa ou outra e a cor nova. Nas outras artes, clique no desenho e confira a parte acesa. Arte pintada mistura tons parecidos; se isso acontecer, peça a versão à IA. A troca sempre cria fichas novas, já aprovadas, e as originais não mudam.
+
+ESPELHAR E GOLPE. Num espaço vazio, Espelhar aproveita o outro lado. Numa ação de ataque pronta, Marcar o golpe diz em que quadro ela acerta.
+
+TESTAR NO JOGO. Preencha a Ficha do jogo uma vez por projeto e ande com o personagem pelas setas. J ou X ataca e Espaço pula na plataforma. O painel ao lado muda tipo de jogo, tela, altura, velocidade, multidão, quem aparece, chão e céu na hora. É uma prévia, não uma engine.
+
+MUDAR CORES. Selecione qualquer arte e clique em Mudar cores: ícone, item, objeto ou peça de interface. Um relógio dourado vira verde com dois cliques. Sai uma ficha nova e a original não muda. Cenário e arte pintada com muito detalhe podem misturar partes.
+
+KIT DE INTERFACE. Novo → Kit de interface cria um projeto só para isso. Descreva o estilo uma vez, peça o Painel e aprove. Depois peça as outras peças uma por uma: cada pedido leva o estilo e uma peça aprovada como modelo. Outra peça acrescenta o que faltar na lista. Exportar o kit cria uma pasta com cada peça e uma folha com todas.
+
+ÍCONES. Mais opções → Folha de ícones para o jogo junta os que você marcar.
+
+JOGO. Em Personagens, Exportar para o jogo cria uma pasta com a folha de todas as ações aprovadas, os tempos, o ponto do pé e um LEIA-ME para Godot, Unity e outras engines.
+
+CONFERÊNCIA. Toda arte em Para revisar mostra avisos acima de Aprovar. São só avisos: quem decide é você.
+
+BONECO. Abra um projeto e vá em Animar → Boneco 3D de poses. Escolha a ação à esquerda e quantos desenhos ela terá. Arraste o fundo para girar, use a roda para aproximar e arraste os pontos para mudar a pose. Ctrl+Z desfaz. O controle Cabeçudo aumenta a cabeça e encurta o corpo. Tocar mostra o movimento. Só guardar a guia cria uma ficha animada de referência. Pedir ao GPT abre o pedido pronto, com o personagem e todas as poses numa folha. O Codex abre com o pedido escrito, falta o Enter. Em outro chat, cole com Ctrl+V. A resposta volta como animação, já separada em quadros. Exportar PNGs é o caminho manual: cria os quadros, a folha em grade e o pedido pronto para colar no GPT junto com a arte do personagem. A resposta vem numa imagem só: use Animar → Dividir folha de sprites, com o mesmo número de colunas e linhas do pedido. O boneco é um guia de pose: o desenho do personagem continua sendo feito por quem desenha.
+
+VER GRANDE. Clique na imagem do painel de detalhes. A roda do mouse aproxima, arrastar move e dois cliques alternam entre caber na janela e o tamanho real.
+
+AJUSTAR PIXELS. Funciona com imagem e animação. Na animação, Tocar compara o movimento antes e depois. Selecione a imagem e clique em Ajustar pixels, no painel de detalhes. Escolha a paleta e clique em Ajustar. Compare antes e depois. Se o rosto perder detalhe, diminua o Tamanho do pixel e clique em Ajustar de novo. Guardar cria outra ficha em revisão. Grande fica perto do tamanho original, com pixels nítidos, para ver e enviar. Pequena é o tamanho real de jogo. Para mandar a alguém, use Salvar imagem, na própria ficha. Animação sai em GIF. A original não muda.
+
+PREPARAÇÃO AUTOMÁTICA • 0.8
+
+Selecione a imagem e escolha Mais → Detectar juntas (experimental). Para uma folha com várias poses, escolha uma célula. A preparação considera um único quadro visível. A imagem original, as camadas e as demais poses permanecem na ficha de origem.
+
+A comparação sugere uma escala e uma paleta para o mapa auxiliar. Tons próximos podem representar volume, luz e textura. Confira rosto, acessórios e contorno. Mude a escala ou o número de tons e clique em Recalcular se algum detalhe sumir. O erro médio é um indicador numérico, não uma garantia de semelhança.
+
+Confira as regiões na lista e arraste os pontos dourados no original. O esqueleto é estimado para um humanoide. Roupa, barba, objetos e áreas ocultas podem confundir os modelos. Sem detecção confiável, faça as correções com o laço e Partes e blocos. Cancele para descartar ou salve uma ficha preparada em revisão. A caixa de cópia reduzida é opcional.
+
+No ateliê, Ctrl+Alt+G permite agrupar tons na grade de uma ficha preparada mantendo a resolução. Desmarque Agrupar tons para editar o alfa. Na ponte MCP, preparar_arte cria uma ficha em revisão com os modelos já instalados. Após aprovação, ler_mapa consulta a versão reduzida. propor_mapa aplica diferenças RGB só nas células escolhidas e preserva transparência e máscaras protegidas. Para precisão de um pixel nativo, use ler_bloco e propor_bloco. A posição das regiões e dos pontos é fixa. Refaça a preparação se mudar a pose ou a composição.
+
+Os modelos opcionais são baixados no perfil local, fora do ZIP. OpenCV Zoo MediaPipe Pose e Xenova SegFormer B2 Clothes somam cerca de 34 MB. A análise roda localmente. Sem os modelos, use a paleta e componentes separados por transparência.
+
+PARTES E BLOCOS • 0.7
+
+1. Abra uma arte no ateliê e selecione uma região com M ou L. Use Camada → Partes e blocos (Ctrl+Alt+G). A área marcada aparece em Seleção atual.
+2. Escolha Camada inteira na árvore e clique em + Parte da seleção. Dê um nome, como Cabeça. Conclua. Selecione um olho no ateliê, reabra o painel, escolha Cabeça e adicione o olho. A subparte fica limitada à região pai. A identificação das partes é manual.
+3. Escolha a região. Percorra blocos por coluna e linha. 32 pixels é o lado inicial ajustável. A grade representa a camada do quadro em tamanho original. Ponto é transparência e # é célula protegida. Em blocos com mais de 62 cores, os códigos são separados por espaços. A paleta aceita #RRGGBB ou #RRGGBBAA.
+4. Troque uma célula para editar um pixel. Trocar uma cor na paleta altera todas as ocorrências do símbolo no bloco. Confira a prévia e as diferenças. Trocar de bloco aplica edições válidas à cópia local. Desfazer bloco recupera as últimas alterações da sessão. Cancelar descarta a sessão inteira.
+5. Concluir envia as mudanças ao ateliê. Ctrl+Z desfaz a sessão. Ctrl+S salva uma versão em revisão. As regiões acompanham a composição e o projeto completo. PNGs e pacotes de artes achatadas não guardam a árvore. A proteção cobre a edição por grade, não todos os pincéis ou filtros. Ao mover uma figura, confira o alinhamento das regiões fixas.
+
+INTERMEDIÁRIOS LOCAIS • EXPERIMENTAL
+
+No ateliê, abra dois ou mais quadros, pause a prévia no quadro desejado e escolha Animação → Criar intermediário até o próximo quadro. O último liga ao primeiro. O tempo do primeiro é dividido. Ctrl+Z desfaz.
+Em Animar → Planejar por texto → Pedidos e quadros, aprove as poses principais com dimensões iguais. Use Montar intermediários. Pixel preserva as amostras de cor e Suave permite misturas. Usar guias adiciona um desvio calculado pelas articulações do manequim. Se a silhueta deformar, compare com o modo sem guias. Ao aprovar a última fase automatiza a montagem quando a última aprovação ocorre neste painel.
+O cálculo usa fluxo óptico local e mantém os desenhos principais. A divergência mede discordância entre estimativas, sem avaliar anatomia. A ferramenta não desenha superfícies ocultas. Revise a reprodução, sobretudo pés, dedos, rostos e acessórios.
+Agentes vinculados podem consultar partes e propor alterações no primeiro quadro composto de uma ficha aprovada. As propostas são cópias estáticas em revisão. Uma fila local aceita pedidos de pose por MCP. O Studio não inicia outro agente. A geração externa depende de um executor ativo. A API de imagens continua exigindo confirmação.
+
+PRIMEIROS PASSOS
+
+1. Abra Minha biblioteca para trabalhos pessoais ou escolha um projeto. Os arquivos ficam neste perfil do Windows. Para levar um projeto a outro computador, use Exportar e depois Importar projeto.
+
+2. Em Novo projeto, escolha um nome e escreva a direção de arte. Exemplo de estilo para uma coleção de ícones
+   “Vista frontal, guache, sombra violeta, margem de 8 px, luz pela esquerda. Fundo transparente.”
+
+3. Cole com Ctrl+V, arraste ou use Adicionar → Imagens. Confira título, categoria, uso, estado e notas antes de salvar. Aprovar uma referência mantém o uso. Imagens antigas sem classificação explícita podem ser reclassificadas em Editar. Em um projeto vinculado, os agentes têm acesso às fichas aprovadas.
+
+4. Escolha Desenhar ou selecione uma imagem e use Editar arte. No espaço Estudos universais, as criações manuais são salvas em Minha biblioteca. Num projeto aberto, a criação é salva nele.
+
+5. Salvar versão guarda outra ficha em revisão, com camadas e tempos dos quadros. A original permanece intacta. Ao fechar alterações pendentes, escolha se quer salvar ou descartar. Não há salvamento automático de documentos abertos.
+
+ANIMAÇÃO POR TEXTO • VERSÃO 0.6
+
+• Abra um projeto com referências aprovadas. Animar → Planejar por texto → escreva o nome e a ação → Montar movimento. Exemplo “Lia arremessando uma pedra para a esquerda”. O Studio usa palavras-chave e 12 movimentos de manequim humanoide. O objeto é livre. O marcador indica trajetória.
+• Confira referências, estudos, direção e poses. A primeira imagem define a identidade. Ajuste as articulações, escolha fases ou reaproveite quadros aprovados. Salvar o plano não envia imagens. Os planos ficam neste perfil, fora do pacote de projeto.
+• Em Pedidos e quadros, confira o texto de cada fase. O MCP requer colar a instrução no agente conectado. A API exige chave e confirmação do lote pago. Aprove ou recuse os resultados. Refazer pedidos ignora os aprovados, em revisão ou pendentes.
+• Exporte os quadros e a sequência ou abra quadros de mesmo tamanho no ateliê. Para vídeos locais, Sugerir cortes amostra mudanças visuais e evita repetições. Revise o resultado. O Studio não gera vídeos nem recupera detalhe perdido na compressão.
+
+ANIMAÇÃO POR VÍDEO
+
+• Em Animar, escolha Montar a partir de vídeo. Abra até oito clipes locais de mesma resolução, até 1.800 quadros por clipe. Também pode arrastar um MP4 até a biblioteca.
+• Clique duas vezes em um quadro ou use Ctrl e Shift e Adicionar selecionados. Os números começam em zero. ≈ indica pouca mudança. Revise também mãos, rosto e acessórios. O programa não detecta todos os defeitos.
+• Selecione um quadro da montagem abaixo para alterar o tempo em ms. Use as setas para mudar a ordem. Para trocar, marque o quadro na montagem e depois o substituto no vídeo. A todos aplica a duração selecionada.
+• Use Remover verde ou Remover azul somente se o fundo for liso, inclusive no canto superior esquerdo. Ver recorte processa as imagens antes da reprodução. O recorte é comum para manter o deslocamento. Confira possíveis perdas de detalhes e cores.
+• Salvar seleção guarda um JSON local com a ordem, os tempos, o fundo e as assinaturas dos arquivos. Para retomar, abra os vídeos originais na mesma ordem e use Ler seleção JSON. O JSON não inclui o vídeo. O formato anterior quadros.json também funciona.
+• 1:1 permite conferir cada recorte em tamanho real. Exportar PNGs cria uma pasta nova com imagens individuais, folha, seleção e metadados em JSON.
+• Abrir no ateliê leva as imagens selecionadas em resolução original para um novo documento editável. Limites de 128 quadros, 65 megapixels antes do recorte e 24 megapixels depois. Ctrl+S salva a versão na biblioteca. Exportar oferece folha com JSON, GIF, APNG e Aseprite.
+• Em Animação > Comparar quadro e pedir correção, selecione uma imagem aprovada do mesmo projeto. Um pedido cria uma cópia para revisão. Para trocar o quadro, aprove a resposta e use Usar imagem da direita numa composição de camada única e mesmo tamanho. Ctrl+Z desfaz.
+• Em Animar > Guias 2D antigas, escolha uma das 12 ações e clique na miniatura. Arraste os pontos, espelhe e ajuste o objeto. Use Salvar PNG ou Usar como referência para uma pose. Para várias, use + Adicionar ou Usar sequência inteira. A sequência se soma às poses anteriores até 24. Substituir aplica o ajuste ao quadro selecionado. Exporte a sequência em PNG + JSON para reabrir depois. O manequim é um guia de postura. Use Estudos para conferir apoios e trajetórias. O tempo em ms vale para cada pose.
+• Preparar imagens aprovadas exporta de 2 a 12 poses. Cada par recebe uma descrição editável a partir dos títulos, pedidos e fases. Confira o texto antes de copiar. Os arquivos acao.txt e trecho-XX.txt ficam na pasta nova. O programa não interpreta os pixels para deduzir a ação.
+• Se a imagem contiver várias poses com intervalos transparentes, confira a divisão sugerida. Também é possível clicar em Escolher na folha. Igualar alturas é opcional e pode distorcer a escala relativa de um agachamento. Use imagens transparentes na mesma escala. Confira o alinhamento dos pés e a cor do fundo antes de usar. Centralização pela silhueta pode deslocar poses com armas longas. Nenhum vídeo é enviado ou gerado pelo Studio.
+
+• Animar > Dividir folha de sprites mostra a ordem numerada. Informe margens externas iguais, intervalos entre células, quantidade e ordem por linha ou coluna.
+• Arquivo > Abrir cópia em editor externo permite escolher o programa padrão ou uma exceção para o projeto. A cópia PNG do quadro visível fica em Edicao na pasta de dados. Salve nela e use Trazer cópia como camada no mesmo documento. As cópias permanecem no computador.
+
+ESTUDOS E MEMÓRIA
+
+• Estudos universais traz 82 estudos em 18 categorias. Cada um junta um assunto em tópicos, 395 no total, com ilustração e links dos tutoriais originais. Em cada pedido, o Studio escolhe sozinho só os tópicos que combinam. Usar em um pedido leva o estudo aberto, com os tópicos mais próximos da descrição primeiro. Escolher estudos permite marcar tópicos e substituir as sugestões. Pesquisar em tudo busca pelo texto nas bibliotecas e nos projetos locais. Busca visual usa imagens da área aberta.
+• Em Tutoriais pessoais, registre o aprendizado por fonte. Só link indica ausência de uma ficha individual nesse formato. Com resumo e Revisado dependem das notas e da conferência do artista. O Studio não baixa páginas automaticamente.
+• Minha biblioteca é privativa deste perfil do Windows. Importar estudos aceita Markdown e TXT. Os documentos são lidos como texto. Tutoriais pessoais reconhece as listas do Pixelblog, Saint11 e Clip Studio nas notas importadas. Os catálogos particulares não acompanham a distribuição.
+• Copiar para cria uma cópia independente. Se você copiar uma ficha pessoal para um projeto, a cópia passa a fazer parte daquele projeto.
+• Cor e forma usa a posição das cores na miniatura. Busca IA ordena as imagens locais pelo assunto digitado. Similar por IA parte de uma imagem. CLIP entende melhor inglês, com tradução local de termos frequentes em português. A classificação pode errar. As miniaturas são representações do primeiro quadro.
+• CLIP usa CPU e cerca de 156 MB de arquivos baixados uma vez. Remover fundo com IA usa U²-Net pequeno, com cerca de 4,6 MB. Os downloads são opcionais em cada computador. A análise é local e o programa não treina um modelo com suas artes.
+
+ATELIÊ • NOVIDADES DA VERSÃO 0.4
+
+• Arquivo → Novo documento abre outra aba. Cada aba tem um botão de fechar. + Prancheta e Ctrl+Shift+N criam uma superfície ao lado da anterior no mesmo documento. Clique na superfície para ativá-la. A borda amarela e o número indicam qual será editada. Use Renomear ou a lixeira junto de + Prancheta para gerenciar a atual. Excluir prancheta pede confirmação e não tem desfazer.
+• Ctrl+S salva uma versão com todas as pranchetas do documento ativo. A primeira vira a capa. Exportar usa a prancheta ativa. Salve o documento em 0.4 ou posterior para preservar a opacidade independente das camadas.
+• Ctrl+G mostra ou oculta a grade. Ctrl+Shift+G ou Grade… abre a configuração com amostra e prévia sobre a arte. O estilo inicial é uma grade de pontos. Há também linhas, tracejado e cruzes. A grade é apenas visual. O xadrez é o fundo de transparência.
+• Retangular é útil para folhas de sprites com células iguais ou de proporção livre. Pixel agrupa as marcações em zoom baixo. Amplie até aparecer 1 px. Isométrica 2:1 desenha losangos para jogos e 30° usa a inclinação geométrica. Terços ajuda a compor uma cena. As preferências ficam neste perfil.
+• K mede em pixels e graus. O ímã encaixa a régua, linhas, formas, a seleção retangular e o movimento. Em zoom baixo, algumas linhas ficam agrupadas para facilitar a leitura. O encaixe continua seguindo o tamanho escolhido.
+• Tinta controla a opacidade dos próximos traços. Opacidade da camada afeta todos os quadros daquela camada, preservando seus pixels. O balde tem tolerância ajustável. As paletas indicam a origem das amostras. Editar cria ou atualiza uma paleta local de até oito cores. Selecionar uma paleta não recolore o desenho.
+• Filtros contém os ajustes de cor, limpeza, geometria e detalhe. Isolar camada mostra os pixels da camada antes da opacidade. Realçar alterações indica os pixels diferentes. A prévia tem zoom. Brilho, contraste e saturação aceitam até 400%. Reduzir paleta limita a quantidade de cores.
+• Inspecionar pontos e furos examina a camada ativa. Use a roda para aproximar e arraste para navegar. Avance pelas ocorrências e selecione um pixel para corrigir. A inspeção não altera a arte. Animação → Verificar duração e falhas nos quadros mostra um relatório técnico.
+• Abra trabalhos com várias pranchetas na versão 0.3 ou posterior. O projeto completo mantém todas. Só artes aprovadas envia somente a composição visível da primeira prancheta de cada ficha. Não salve sobre um projeto com várias pranchetas usando uma versão antiga.
+• Roda amplia no cursor. Escolha Roda livre, Ctrl + roda ou Alt + roda na barra inferior. Espaço e arraste ou botão central movem a vista. Ctrl+0 ajusta a tela e Ctrl+1 mostra 100%. F4 alterna o painel lateral. F6 alterna a linha do tempo. F1 mostra os atalhos.
+• V move a camada. Com uma região marcada, move os pixels selecionados. Arraste os cantos da seleção para mudar o tamanho ou use Ctrl+T para configurar escala, giro, deslocamento e espelhamento com prévia. O que ultrapassa a prancheta é cortado. Desfaça com Ctrl+Z.
+• P seleciona o lápis e B seleciona o pincel. O lápis substitui a tinta e o pincel mistura pela opacidade. Estabilizar suaviza o movimento do mouse. Use 0% para controle pixel a pixel. Shift restringe as formas a quadrados ou círculos e as linhas a múltiplos de 45°.
+• O cadeado protege os pixels da camada. Ctrl+J duplica a camada em todos os quadros. Ctrl+C copia pixels da camada ativa. A faixa de cores controla a matiz. Acima dela, arraste para escolher saturação e luminosidade.
+• O menu Filtros abre uma prévia com Ver original, Cancelar e Aplicar. O ajuste é gravado nos pixels do quadro atual, limitado à seleção quando ela existe. Os valores do desfoque são décimos de pixel.
+
+EDIÇÃO
+
+• Botão direito coleta uma cor. Selecione uma nova tinta e use Trocar cor parecida para substituir a cor coletada. No ajuste de cor, o valor numérico controla a tolerância.
+• Use Seleção para um retângulo ou Laço para contorno livre. A pintura e os ajustes usam a camada atual e ficam limitados ao alvo. Ctrl+D limpa a seleção. Ajustes de tamanho, recorte de tela e divisão de folha atuam na composição inteira.
+• Clique duas vezes no nome de uma camada para renomear. A caixa liga e desliga a visibilidade. As setas mudam a ordem. Ctrl+V adiciona a imagem da área de transferência como outra camada.
+• Reparar área permite preencher uma mancha com os pixels vizinhos, inserir uma imagem de reparo ou usar uma edição remota. O método local mantém o canal alfa. Para partes que faltam, use pintura, arquivo ou IA. Uma máscara final impede que o reparo altere os pixels fora da seleção.
+• Remover fundo por cor trabalha nas bordas da seleção e costuma funcionar bem com fundos uniformes. Recortar assunto com IA tenta identificar o objeto localmente, com prévia. Ao aplicar, cria uma cópia e oculta a original. Uma máscara quase vazia é bloqueada. Para restaurar, desfaça ou oculte a cópia e reexiba a camada anterior.
+• Comparar coloca duas fichas lado a lado. A contagem exata requer dimensões iguais. Detectar pontos e furos realça pontos isolados e vazios. Analisar inspeciona o quadro e a sequência. Brilhos e partículas intencionais também podem aparecer entre os avisos.
+• Deslocar tile ½ leva emendas para o centro. Repetir tile mostra o encaixe 3 × 3.
+• Atalhos disponíveis no ateliê incluem Ctrl+S para salvar versão, Ctrl+Z para desfazer, Ctrl+Y para refazer e Ctrl+0 para ajustar. Ctrl+N abre uma tela na biblioteca. F5 atualiza as fichas.
+
+ANIMAÇÃO E EXPORTAÇÃO
+
+• Animar importa uma sequência de imagens numeradas, um GIF, WebP animado, APNG ou um documento .aseprite ou .ase. Arquivos de tamanhos diferentes usam o centro da base como apoio. A leitura de .aseprite requer Aseprite instalado. Defina ASEPRITE com o caminho completo se o programa não o encontrar.
+• Para abrir uma spritesheet, adicione o PNG como imagem, abra no ateliê e use Dividir folha. Indique a grade e quantos quadros usar, da esquerda para a direita.
+• Duplique um quadro, redesenhe a pose, ligue Quadro anterior, ajuste a duração em milissegundos e reproduza. O editor não inventa automaticamente poses de corrida ou ataque.
+• Exportar oferece PNG, GIF, APNG, folha PNG com JSON e arquivo Aseprite editável. O formato GIF limita as cores e a transparência. Use APNG para suavidade. O arquivo .aseprite gerado guarda camadas raster, nomes, visibilidade, ordem e tempos. Ao importar do Aseprite, o Studio tenta reconstruir as camadas visíveis e usa uma composição por quadro se a aparência não coincidir. Mantenha originais com recursos avançados.
+
+REFERÊNCIAS FIXAS POR PROJETO
+
+• Abra Pedir arte ao GPT dentro do projeto. Marque de uma a três imagens aprovadas e escolha Salvar grupo. Dê um nome ao conjunto e descreva o que deve permanecer igual. Para uma vila, por exemplo, você pode guardar a fachada, uma janela e uma placa, com regras sobre a forma dos telhados e as cores das paredes.
+• Para reutilizar, escolha o nome no menu Seleção livre e use Escrever o pedido com os estudos. O Studio marca as referências e acrescenta as regras ao texto. Isso evita misturar notas de outras fichas aprovadas. Confira a descrição e as imagens antes do envio. O gerador ainda pode cometer erros.
+• Salvar com o mesmo nome permite substituir o conjunto. O botão − remove o conjunto e mantém as fichas. Uma imagem que perder aprovação deixa de aparecer no conjunto. Os conjuntos com imagens aprovadas acompanham a exportação de projeto completo. A exportação só de artes aprovadas omite as regras e os conjuntos.
+
+CRIAÇÃO COM IA
+
+• Digite o objetivo em Pedir arte ao GPT. Escolha até três imagens. Escrever o pedido com os estudos usa o texto, o estilo, estudos relacionados e decisões aprovadas. A sugestão de trechos pessoais é opcional. Confira a descrição antes de copiar ou enviar. Não inclua dados privados que não queira compartilhar.
+• Codex ou Claude por MCP. Use um projeto e aprove somente as fichas que o agente poderá consultar. Crie o pedido e cole a instrução copiada no chat do agente conectado. O agente precisa ter capacidade de gerar imagens e gravar arquivos. A criação do pedido por si só não executa uma geração. A entrega entra em revisão e a biblioteca atualiza automaticamente. Use F5 se necessário.
+• Para configurar o servidor em outro computador, no terminal aberto na pasta extraída use
+  codex mcp add save-point-studio -- "C:\CAMINHO\savepoint-mcp.exe"
+  Troque CAMINHO pela pasta correta. Em outros clientes MCP, selecione o transporte stdio e indique esse executável, sem argumentos. Use uma nova sessão do cliente após configurar.
+• As imagens liberadas apenas para pedidos ficam acessíveis em consultar_pedido até o cancelamento ou a entrega.
+• Mais opções no projeto ou Conexões permite ver e revogar vínculos. Agentes podem consultar o estilo, a descrição dos pedidos disponibilizados e as fichas aprovadas dos projetos vinculados. Podem analisar e comparar primeiros quadros e propor correções em novas fichas. O agente não recebe a biblioteca pessoal. Desvincular cancela pedidos pendentes. Arquivos deixados pelo agente na pasta Entrada continuam no computador.
+• Affinity recebe apenas o texto para geração no documento novo. Requer o servidor MCP ativo na porta local 6767, autorização para scripts e acesso à IA do aplicativo. O serviço pode consumir créditos.
+• API de imagens da OpenAI usa uma chave própria, com cobrança independente. Informe a chave no envio ou defina OPENAI_API_KEY no ambiente. O modelo é editável. As imagens marcadas são enviadas como PNG. Uma edição remota envia a camada inteira e a máscara. Não existem repetições automáticas.
+• A geração depende da disponibilidade e dos limites de cada provedor. Não há servidor de geração instalado no Studio.
+
+AFFINITY
+
+Abra o Affinity e ative o servidor MCP. Em Conexões e ajuda, use Testar Affinity. No ateliê, vá a Exportar e envie o quadro atual. As camadas visíveis viram camadas raster de um documento novo. Salve o documento no Affinity. Trazer do Affinity lê a página ativa como uma cópia PNG composta e usa temporariamente a Área de Trabalho, que pode estar sincronizada pelo OneDrive.
+
+COMPARTILHAMENTO
+
+Mais opções → Exportar projeto cria um pacote .sps. A opção completa inclui a direção de arte, todas as versões e notas do projeto e camadas ocultas. A opção Só artes aprovadas inclui nomes, categorias e composições visíveis das imagens aprovadas, com tempos de animação. Os pacotes não incluem o vínculo dos agentes, o cache visual ou a memória pessoal separada. Não são criptografados. Abrir em Importar projeto cria uma cópia independente, sem sincronização.
+
+Os dados ficam em %LOCALAPPDATA%\Save Point Studio. Para fazer um backup pessoal, feche o programa e o servidor MCP antes de copiar memoria.sqlite3. Evite enviar esse banco inteiro. As imagens armazenadas são referências RGBA em 8 bits por canal. Preserve os arquivos originais e perfis de cor.
+
+Limites atuais de edição incluem 8.192 px por eixo, 24 megapixels somando camadas e quadros por prancheta, 48 megapixels no documento, 16 pranchetas, 32 camadas e 128 quadros. O pacote comporta até 3.000 fichas e 512 MB de conteúdo. Mantenha o documento de trabalho do Affinity separado.
+
+COMPONENTES
+
+Python, Qt, PySide6, Shiboken, NumPy, Pillow, OpenCV, ONNX Runtime e PyInstaller. Qt, PySide e Shiboken são bibliotecas dinâmicas com opção LGPLv3. Consulte licenses na distribuição e os projetos de origem.
+https://download.qt.io/official_releases/
+https://code.qt.io/cgit/pyside/pyside-setup.git/
+https://pyinstaller.org/en/stable/license.html
+https://huggingface.co/Xenova/clip-vit-base-patch32
+https://github.com/openai/CLIP
+https://github.com/xuebinqin/U-2-Net
+https://github.com/danielgatis/rembg
+PEDIDOS • VERSÃO 0.5
+
+• Em Pedir arte ao GPT, marque até três imagens. A função ao lado de cada imagem separa personagem, pose, estilo e objeto. Use Salvar grupo para registrar características fixas de imagens aprovadas.
+• Para criar uma sequência por MCP, escolha Pose de animação, descreva a ação e separe as poses com | no campo adicional. Exemplo: guarda | erguer o machado | impacto. São até seis pedidos independentes.
+• Confira a descrição, as imagens e as notas antes de autorizar. Uma imagem sem aprovação pode ser autorizada por pedido. Agentes vinculados acessam a imagem por aquele pedido até a entrega ou o cancelamento. O acesso à imagem não pode ser retirado de cópias já recebidas pelo agente.
+• Criar o pedido copia a instrução. Cole a instrução no agente com gerador visual e MCP conectado. Acompanhe em Em criação. A entrega entra em revisão. Somente o artista aprova.
+
+PIXEL ART POR LETRAS
+Desenhar > Pixel art por letras. Cada letra é uma cor e um pixel. O ponto é vazio.
+Personagem: clique em Passar uma arte para letras e escolha a arte pronta. Personagem detalhado (160 px) guarda rosto e enfeites.
+Animação: se o rosto tremer, ligue Travar o corpo. Não use com casaco ou capa comprida, que ficam cortados.
+Do zero: use Pedir para a IA escrever. Ícone em 32 × 32. Personagem em 56 × 96, parado primeiro e andando depois. Se a arte não voltar sozinha, copie a resposta e use Colar resposta da IA.
