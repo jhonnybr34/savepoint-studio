@@ -27,8 +27,10 @@ try {
     Write-Host '  .venv\Scripts\python.exe -m savepoint.studio'
     Write-Host ''
     Write-Host 'Para ligar a sua IA, rode um destes:'
+    Write-Host '(ou abra o Studio e use Conexoes > Ver como ligar)'
     foreach ($app in 'codex', 'claude') {
-        Write-Host "  $app mcp add save-point-studio --env `"PYTHONPATH=$root`" -- `"$python`" -m savepoint.ponte"
+        $scope = if ($app -eq 'claude') { ' --scope user' } else { '' }
+        Write-Host "  $app mcp add$scope save-point-studio --env `"PYTHONPATH=$root`" -- `"$python`" -m savepoint.ponte"
     }
 }
 finally { Pop-Location }

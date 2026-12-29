@@ -5,7 +5,7 @@ import random
 
 from PySide6.QtCore import QElapsedTimer, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
-from PySide6.QtWidgets import QCheckBox, QColorDialog, QDialog, QHBoxLayout, QScrollArea, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractSpinBox, QCheckBox, QColorDialog, QDialog, QHBoxLayout, QScrollArea, QSlider, QVBoxLayout, QWidget
 
 from savepoint.atelie.arte import decode
 from savepoint.widgets import btn, combo, fit as shrink_to, form, line, qimage, spin, text
@@ -483,7 +483,9 @@ class Trial(QDialog):
         if s.auto:
             how = "Ele anda sozinho e ataca de vez em quando."
         self.info.setText(f"{how} Ele tem {hero.tall} pixels, {round(100 * hero.tall / g['height'])}% da altura da tela.")
-        self.screen.setFocus()
+        # Quem está mexendo num número continua nele. Clicar no jogo devolve o teclado ao personagem.
+        if not isinstance(self.focusWidget(), QAbstractSpinBox):
+            self.screen.setFocus()
 
     def set_pace(self, value):
         self.screen.scene.pace = value / 100

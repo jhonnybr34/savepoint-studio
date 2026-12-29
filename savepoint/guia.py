@@ -46,9 +46,9 @@ ORDER = [
          "Clique aqui. O Studio junta sua descrição com os estudos que combinam.",
          done=lambda w: bool(w.prompt.toPlainText().strip())),
     step("Creation", field("go"), "Mande quando quiser",
-         "Leia o texto e clique aqui. A conversa da IA abre com o pedido pronto. Se só está olhando, feche a janela: nada é enviado."),
+         "Leia o texto e clique aqui. Em cima dele você escolhe a IA. Se só está olhando, feche a janela: nada é enviado."),
     step(MAIN, field("sections"), "Onde a arte chega",
-         "A arte pronta aparece em Para revisar. Aprovadas guarda o que você aceitou."),
+         "A arte pronta aparece em Para revisar. Aprovadas guarda o que você aceitou, e Personagens separa por nome."),
     step(MAIN, lambda w: w.side.parentWidget(), "Detalhes da arte",
          "Clique numa arte e use este lado: aprovar, marcar erros, refazer, mudar cores, ajustar pixels e salvar."),
 ]
@@ -61,16 +61,18 @@ TOURS = {
     "Primeiros passos": [
         step(MAIN, None, "Vamos fazer juntos?",
              "Vou apontar cada lugar e esperar você. Dá para clicar no que quiser no meio do caminho e sair quando quiser."),
+        step(MAIN, named("Conexões"), "Primeiro, ligue a sua IA",
+             "Quem desenha é a IA que você já usa. Ligada, ela devolve a arte aqui sozinha. Clique em Conexões.", opens="Conexões"),
+        step("Conexões", named("Ver como ligar"), "Veja os passos",
+             "Clique aqui. Mostra o que fazer no GPT, no Claude e em outra IA.", opens="Ligar a sua IA"),
+        step("Ligar a sua IA", named("Ligar o", "Copiar o guia"), "Ligue com um clique",
+             "Clique em Ligar na IA que você tem. Aqui aparece Ligado. Para outra IA, copie o guia e cole no chat dela. "
+             "Não quer ligar? Use Manual na hora de pedir. Feche as duas janelas para seguir."),
         step(MAIN, named("Novo"), "Crie um projeto",
              "Clique em Novo e escolha Projeto. Cada jogo fica no seu, com as artes separadas.", opens="Novo projeto"),
         step("Novo projeto", field("notes"), "Nome e estilo",
              "Dê um nome e escreva aqui o estilo do jogo: cores, traço e clima. Ele vai junto em todos os pedidos. Depois clique em Salvar."),
-        step(MAIN, named("Conexões"), "Ligue a sua IA",
-             "Quem desenha é o ChatGPT ou o Claude, com a sua conta. Clique em Conexões.", opens="Conexões"),
-        step("Conexões", named("Copiar para este"), "Copie o guia da IA",
-             "Clique aqui e cole no chat da sua IA. Ela configura o resto com você. Só precisa fazer uma vez. Depois feche esta janela."),
-        *ORDER,
-        end("Agora escolha o que quer aprender: personagem, animação, ateliê, cores ou interface."),
+        end("Daqui em diante, cada tela se explica na primeira vez que você abrir. Aperte F1 para ver de novo."),
     ],
     "Pedir uma arte": [*ORDER, end("O pedido some da lista quando a arte chega.")],
     "Ateliê": [
@@ -98,7 +100,7 @@ TOURS = {
         step("PuppetDialog", field("stage"), "Ajuste a pose",
              "Arraste o fundo para girar e os pontos para mover braços e pernas."),
         step("PuppetDialog", field("play"), "Veja o movimento", "Toque antes de pedir. Se estranhar aqui, vai estranhar na arte."),
-        step("PuppetDialog", named("Pedir ao GPT"), "Peça a animação",
+        step("PuppetDialog", named("Pedir a animação"), "Peça a animação",
              "Clique aqui, marque o seu personagem aprovado e mande. Se só está olhando, feche a janela."),
         step(MAIN, field("sections"), "Onde a animação chega",
              "Ela aparece em Para revisar, já separada em quadros. Se algum detalhe sair errado, use Marcar erros."),
@@ -187,7 +189,7 @@ class Bubble(QFrame):
         self.count = text("", "muted")
         self.title = text("", "headline", True)
         self.why = text("", "", True)
-        self.quit = btn("Sair do guia", guide.stop)
+        self.quit = btn("Sair do guia", guide.leave)
         self.back = btn("Voltar", guide.back)
         self.next = btn("Próximo", guide.next, "primary")
         for b in (self.quit, self.back, self.next):
@@ -224,7 +226,7 @@ class Bubble(QFrame):
         # Algumas janelas têm um campo chamado screen, por isso a chamada pela classe.
         screen = QWidget.screen(win).availableGeometry()
         origin = win.mapToGlobal(QPoint(0, 0))
-        for at in (QPoint(win.width() + 12, y), QPoint(-w - 12, y)):
+        for at in (QPoint(win.width() + 12, y), QPoint(-w - 12, y), QPoint(x, win.height() + 12), QPoint(x, -h - 44)):
             if screen.contains(QRect(origin + at, self.size())):
                 return self.put(at, True)
         self.put(QPoint(room.right() - w, room.bottom() - h))
@@ -238,9 +240,9 @@ class Bubble(QFrame):
 
 
 class Guide(QObject):
-    def __init__(self, window, topic):
+    def __init__(self, window, topic, steps=None):
         super().__init__(window)
-        self.window_, self.topic, self.steps = window, topic, TOURS[topic]
+        self.window_, self.topic, self.steps = window, topic, steps or TOURS[topic]
         self.n = 0
         self.shade = self.bubble = None
         self.shown = None
@@ -262,7 +264,7 @@ class Guide(QObject):
         self.n = n
         self.shown = None
         if n >= len(self.steps):
-            mark(self.window_.lib, self.topic)
+            self.finish()
             return self.stop()
         self.tick()
 
@@ -272,6 +274,12 @@ class Guide(QObject):
         if self.steps[self.n]["opens"] and self.place(self.steps[self.n]["opens"]) is None:
             n = self.after()
         self.go(n)
+
+    def finish(self):
+        mark(self.window_.lib, self.topic)
+
+    def leave(self):
+        self.stop()
 
     def back(self):
         n = self.n - 1
@@ -311,6 +319,8 @@ class Guide(QObject):
             self.clear()
             self.shade, self.bubble = Shade(win), Bubble(win, self)
             self.shown = None
+            if type(self) is Guide and (watch := getattr(self.window_, "watch", None)):
+                watch.covered(win)
         spot = None
         if target is not None and target.isVisible():
             spot = QRect(target.mapTo(win, QPoint(0, 0)), target.size()).adjusted(-5, -5, 5, 5) & win.rect().adjusted(2, 2, -2, -2)
@@ -321,11 +331,12 @@ class Guide(QObject):
         b = self.bubble
         last = self.n == len(self.steps) - 1
         b.count.setText(f"{self.n + 1} de {len(self.steps)}")
+        b.count.setVisible(len(self.steps) > 1)
         b.title.setText(title)
         b.why.setText(why)
         b.back.setVisible(moves and self.n > 0)
         b.next.setVisible(moves)
-        b.next.setText("Começar" if not self.steps[self.n]["target"] else "Terminar" if last else "Pular" if self.steps[self.n]["opens"] else "Próximo")
+        b.next.setText("Começar" if not self.steps[self.n]["target"] else "Entendi" if last else "Pular" if self.steps[self.n]["opens"] else "Próximo")
         b.quit.setText("Agora não" if not self.steps[self.n]["target"] else "Sair do guia")
         b.quit.setVisible(not last)
         self.shade.setGeometry(win.rect())

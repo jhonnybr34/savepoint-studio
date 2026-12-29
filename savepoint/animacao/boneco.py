@@ -288,7 +288,7 @@ LIGHT = np.array([-0.42, 0.62, 0.66])
 def draw(pose, camera, chibi=0.0, sides=True, ground=True, quality=2, outline=False):
     """Imagem RGBA do boneco com fundo transparente.
 
-    Com contorno, cada membro ganha uma linha escura e o lado de longe escurece.
+    Com contorno, cada membro ganha uma linha escura e o lado de longe escurece de leve.
     """
     m = model()
     big = Camera(camera.yaw, camera.pitch, camera.size * quality, camera.zoom)
@@ -315,7 +315,7 @@ def draw(pose, camera, chibi=0.0, sides=True, ground=True, quality=2, outline=Fa
         mean = {k: depth[m.tri[m.side == k]].mean() for k in (1, 2)}
         far = min(mean, key=mean.get)
         if abs(mean[1] - mean[2]) > 0.05:
-            color = np.where((side == far)[:, None], color * 0.68, color)
+            color = np.where((side == far)[:, None], color * 0.88, color)
     color = (color * shade[:, None]).clip(0, 255).astype(int).tolist()
     corners = np.round(pts[seen] * 16).astype(np.int32)
     for tri, rgb in zip(corners, color):
@@ -426,7 +426,7 @@ def describe(poses, camera, chibi=0.0, action=None):
         far = "D" if near == "E" else "E"
         out.append(
             f"O lado {names[near]} está perto de quem olha e passa por cima. O lado {names[far]} está longe, "
-            "fica por trás e é um pouco mais escuro."
+            "fica por trás. No personagem, os dois lados têm a mesma cor."
         )
     return out
 

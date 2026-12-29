@@ -1,4 +1,9 @@
-"""Prepara o ZIP da compilação local já verificada, sem consultar o perfil de arte."""
+"""Prepara os arquivos do lançamento a partir da compilação já verificada, sem consultar o perfil de arte.
+
+Saem quatro arquivos em releases/VERSÃO, e todos vão juntos no lançamento do GitHub:
+o ZIP para quem baixa pela primeira vez, versao.json e os dois pacotes da atualização automática.
+O pacote base tem as bibliotecas, que quase nunca mudam. O pacote programa é pequeno e muda sempre.
+"""
 
 from hashlib import sha256
 import json
@@ -12,7 +17,12 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = Path(os.environ.get("SPS_DIST", ROOT / "dist")) / "Save Point Studio"
-OUTPUT = ROOT / "releases" / "1.0.0" / "Save Point Studio 1.0.0 - Windows.zip"
+sys.path.insert(0, str(ROOT))
+from savepoint.atualizar import MANIFEST, check, digest  # noqa: E402
+from savepoint.versao import VERSION  # noqa: E402
+
+FOLDER = ROOT / "releases" / VERSION
+OUTPUT = FOLDER / f"savepoint-studio-{VERSION}-windows.zip"
 
 
 def data(package, pattern):
@@ -64,7 +74,36 @@ def notices():
         shutil.copy2(entries[0], target / out)
 
 
+def is_base(name):
+    return name.startswith("_internal/") and not name.startswith(("_internal/assets/", "_internal/docs/", "_internal/base_library"))
+
+
+def updates(files, notes):
+    """Dois pacotes e a lista de todos os arquivos, com SHA-256."""
+    rows = {p.relative_to(PROJECT).as_posix(): dict(sha256=digest(p), size=p.stat().st_size) for p in files}
+    packages = []
+    for kind in ("base", "programa"):
+        part = {n: e for n, e in sorted(rows.items()) if is_base(n) == (kind == "base")}
+        tag = sha256(json.dumps(part).encode()).hexdigest()[:10]
+        path = FOLDER / f"{kind}-{tag}.zip"
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for name in part:
+                z.write(PROJECT / name, name)
+        packages.append(dict(name=path.name, sha256=digest(path), size=path.stat().st_size, files=part))
+    data = check(dict(version=VERSION, notes=notes, packages=packages))
+    (FOLDER / MANIFEST).write_text(json.dumps(data, ensure_ascii=False), "utf8")
+    shutil.copy2(FOLDER / MANIFEST, PROJECT / MANIFEST)
+
+
+def news():
+    """Novidades desta versão, do CHANGELOG."""
+    text = (ROOT / "CHANGELOG.md").read_text("utf8")
+    return text.split(f"## {VERSION}", 1)[1].split("\n## ", 1)[0].strip()
+
+
 def pack():
+    shutil.rmtree(FOLDER, ignore_errors=True)
+    (PROJECT / MANIFEST).unlink(missing_ok=True)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / "build").mkdir(exist_ok=True)
     for name in ("Save Point Studio.exe", "savepoint-mcp.exe"):
@@ -90,6 +129,8 @@ def pack():
             ".aseprite",
         ):
             raise ValueError("Arquivo privado ou modelo fora do pacote: " + p.name)
+    updates(files, news())
+    files.append(PROJECT / MANIFEST)
     tmp = ROOT / "build" / "release.zip"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
         for file in files:
@@ -101,8 +142,9 @@ def pack():
         if len(guides) < 82:
             raise ValueError("Versão da biblioteca diferente da prevista.")
     tmp.replace(OUTPUT)
-    print(len(files), "arquivos,", OUTPUT.stat().st_size, "bytes.")
-    print("SHA256", sha256(OUTPUT.read_bytes()).hexdigest())
+    print(len(files), "arquivos.")
+    for path in sorted(FOLDER.iterdir()):
+        print(path.name, path.stat().st_size, "bytes, SHA256", digest(path))
 
 
 if __name__ == "__main__":

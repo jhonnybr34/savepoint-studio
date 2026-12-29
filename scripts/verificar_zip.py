@@ -77,9 +77,11 @@ def test_package(root):
         **settings,
     )
     replies = {r["id"]: r["result"] for r in map(json.loads, proc.stdout.splitlines())}
-    assert len(replies[2]["tools"]) == 20
+    from savepoint.ponte import TOOLS
+
+    assert [t["name"] for t in replies[2]["tools"]] == [t["name"] for t in TOOLS]
     projects = json.loads(replies[3]["content"][0]["text"])
-    print("MCP com 20 ferramentas. Projetos disponíveis no novo perfil", projects)
+    print(f"MCP com {len(TOOLS)} ferramentas. Projetos disponíveis no novo perfil", projects)
     assert not projects
 
 

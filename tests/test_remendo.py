@@ -167,7 +167,7 @@ class Mend(unittest.TestCase):
             d.request()
         self.assertTrue(said.called)
         d.marks[0]["field"].setText("falta o losango")
-        with patch.object(criacao, "open_chat", return_value=True) as chat, patch.object(criacao.QMessageBox, "information"):
+        with patch("savepoint.ia.outra.linked", return_value=True), patch.object(criacao, "open_chat", return_value=True) as chat, patch.object(criacao.QMessageBox, "information"):
             d.request()
         self.assertIn("consultar_pedido", chat.call_args[0][0])
         self.assertEqual(chat.call_args[0][1], "codex")

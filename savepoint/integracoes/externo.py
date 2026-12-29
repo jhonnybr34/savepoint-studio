@@ -15,7 +15,7 @@ def open_copy(editor):
 
     def choose():
         path = QFileDialog.getOpenFileName(
-            editor, "Escolha o executável do editor", "", "Aplicativo (*.exe)"
+            editor, "Escolha o programa de desenho", "", "Aplicativo (*.exe)"
         )[0]
         if path:
             chosen[0] = path
@@ -26,12 +26,12 @@ def open_copy(editor):
     specific.setEnabled(editor.scope > 0)
     if not form(
         editor,
-        "Abrir cópia em editor externo",
+        "Abrir em outro programa",
         [
             (
                 "",
                 text(
-                    "Abre o quadro visível em PNG, sem as camadas. O original fica intacto. Salve no mesmo PNG para trazer de volta.",
+                    "Serve para Photoshop, Krita, Affinity, Clip Studio e outros. Abre uma cópia do quadro em PNG, sem as camadas. Salve nesse mesmo PNG para trazer de volta.",
                     "muted",
                     True,
                 ),
@@ -57,7 +57,7 @@ def open_copy(editor):
     ok, _ = QProcess.startDetached(str(exe), [str(path)], str(exe.parent))
     if ok:
         editor.external_copy = path
-        editor.notify("Salve no editor e use Arquivo → Trazer cópia como camada.")
+        editor.notify("Salve no editor e use Arquivo → Trazer de volta como camada.")
     else:
         warn(editor, "O aplicativo não abriu. A cópia ficou em " + str(path))
 

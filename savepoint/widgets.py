@@ -2,8 +2,8 @@
 
 import math
 from pathlib import Path
-from PySide6.QtCore import Qt, QThread
-from PySide6.QtGui import QImage
+from PySide6.QtCore import QEvent, Qt, QThread, QTimer
+from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -58,6 +58,59 @@ def line(*items):
 
 
 class NumberBox(QSpinBox):
+    """Campo de número. Segurar a setinha continua mudando o valor, cada vez mais rápido.
+
+    A repetição do Qt para quando o campo perde o foco, e há telas que levam o foco para o desenho a cada mudança.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.way = self.count = 0
+        self.held = QTimer(self)
+        self.held.timeout.connect(self.again)
+
+    def arrow(self, point):
+        from PySide6.QtWidgets import QStyle, QStyleOptionSpinBox
+
+        opt = QStyleOptionSpinBox()
+        self.initStyleOption(opt)
+        hit = self.style().hitTestComplexControl(QStyle.ComplexControl.CC_SpinBox, opt, point, self)
+        return {QStyle.SubControl.SC_SpinBoxUp: 1, QStyle.SubControl.SC_SpinBoxDown: -1}.get(hit, 0)
+
+    def mousePressEvent(self, event):
+        way = self.arrow(event.position().toPoint()) if event.button() == Qt.MouseButton.LeftButton else 0
+        if way:
+            # Antes do passo: ele pode abrir uma janela e soltar o botão no meio.
+            self.way, self.count = way, 0
+            self.held.start(380)
+        super().mousePressEvent(event)
+
+    def again(self):
+        top = QApplication.activeModalWidget()
+        if not self.way or not self.isEnabled() or not self.isVisible() or (top and top is not self.window()):
+            return self.let_go()
+        self.count += 1
+        self.held.start(50)
+        jump = 1 if self.count < 20 else 2 if self.count < 40 else 5 if self.count < 70 else 10
+        self.stepBy(self.way * min(jump, max(1, (self.maximum() - self.minimum()) // 100)))
+
+    def let_go(self):
+        self.way = 0
+        self.held.stop()
+
+    def timerEvent(self, event):
+        # Com a setinha presa, quem repete é o relógio daqui.
+        if not self.way:
+            super().timerEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        self.let_go()
+        super().mouseReleaseEvent(event)
+
+    def hideEvent(self, event):
+        self.let_go()
+        super().hideEvent(event)
+
     def paintEvent(self, event):
         super().paintEvent(event)
         if self.buttonSymbols() == self.ButtonSymbols.NoButtons:
@@ -96,6 +149,15 @@ def combo(values):
     return m
 
 
+# O botão diz o que vai acontecer.
+DOES = {
+    "Pôr num personagem": "Pôr no personagem", "Folha de ícones": "Exportar folha", "Nova prancheta": "Criar prancheta",
+    "Novo documento": "Abrir tela", "Novo kit de interface": "Criar kit", "Refazer tudo": "Mandar de novo",
+    "Compartilhar projeto": "Escolher onde salvar", "Abrir em outro programa": "Abrir", "Salvar conjunto de referências": "Salvar grupo",
+    "OpenAI • uma solicitação": "Gerar", "De qual pedido é esta arte?": "Continuar",
+}
+
+
 def form(parent, title, fields):
     d = QDialog(parent)
     d.setWindowTitle(title)
@@ -108,7 +170,7 @@ def form(parent, title, fields):
             lay.addRow(name, w)
         else:
             lay.addRow(w)
-    lay.addRow(line(None, btn("Cancelar", d.reject), btn("Confirmar", d.accept, "primary")))
+    lay.addRow(line(None, btn("Cancelar", d.reject), btn(DOES.get(title, "Salvar"), d.accept, "primary")))
     return d.exec()
 
 
@@ -135,6 +197,51 @@ def fit(image, width, height):
     k = 2 * math.ceil(scale)
     large = image.scaled(image.width() * k, image.height() * k, ratio, fast)
     return large.scaled(w, h, ratio, smooth)
+
+
+def thumb(image, side=96):
+    """Miniatura num quadrado transparente. Larguras diferentes deixavam os nomes da lista desalinhados."""
+    image = QPixmap(image)
+    image.setDevicePixelRatio(1)
+    p = QPixmap(side, side)
+    p.fill(Qt.GlobalColor.transparent)
+    if image.isNull():
+        return QIcon(p)
+    smooth = max(image.width(), image.height()) > side
+    small = image.scaled(
+        side, side, Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation if smooth else Qt.TransformationMode.FastTransformation,
+    )
+    painter = QPainter(p)
+    painter.drawPixmap((side - small.width()) // 2, (side - small.height()) // 2, small)
+    painter.end()
+    return QIcon(p)
+
+
+class Empty(QLabel):
+    """Diz o que fazer dentro de uma lista vazia e some quando entra o primeiro item."""
+
+    def __init__(self, view, message):
+        super().__init__(message, view.viewport())
+        self.view = view
+        self.setObjectName("muted")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setWordWrap(True)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        view.viewport().installEventFilter(self)
+        for change in (view.model().rowsInserted, view.model().rowsRemoved, view.model().modelReset):
+            change.connect(self.fit)
+        self.fit()
+
+    def fit(self, *_):
+        self.setGeometry(self.view.viewport().rect().adjusted(12, 4, -12, -4))
+        self.setVisible(not self.view.count())
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Resize:
+            self.fit()
+        return False
 
 
 def warn(parent, s):

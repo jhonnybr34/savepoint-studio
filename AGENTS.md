@@ -2,9 +2,11 @@
 
 Você está ajudando alguém a instalar, usar ou alterar o Save Point Studio, um estúdio de arte 2D para Windows. Fale no idioma da pessoa, com palavras simples, e mostre o resultado em imagem.
 
-## 1. Baixe as dependências antes de tudo
+## 1. Instale
 
-O programa não abre sem elas. Na raiz do repositório:
+Se a pessoa só quer usar, prefira o [programa pronto](https://github.com/jhonnybr34/savepoint-studio/releases/latest): extrair o ZIP e abrir `Save Point Studio.exe`. Não precisa de Python. Depois, siga o guia que o Studio copia em **Conexões → Ver como ligar**.
+
+Para rodar pelo código, baixe as dependências antes. O programa não abre sem elas. Na raiz do repositório:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\instalar.ps1
@@ -33,12 +35,14 @@ codex mcp add save-point-studio --env "PYTHONPATH=$PWD" -- "$PWD\.venv\Scripts\p
 ```
 
 ```powershell
-claude mcp add save-point-studio --env "PYTHONPATH=$PWD" -- "$PWD\.venv\Scripts\python.exe" -m savepoint.ponte
+claude mcp add --scope user save-point-studio --env "PYTHONPATH=$PWD" -- "$PWD\.venv\Scripts\python.exe" -m savepoint.ponte
 ```
+
+Ou, com o Studio aberto, **Conexões → Ver como ligar → Ligar** faz o mesmo para Codex e Claude. Outro cliente MCP usa a mesma entrada: `command`, `args` e `env`.
 
 Abra uma conversa nova e chame `listar_projetos`. Lista vazia não é erro: a pessoa ainda precisa ligar o projeto em **Mais opções → Agentes e pedidos**.
 
-## 3. Método principal: GPT com gerador de imagens
+## 3. Método principal: IA com gerador de imagens
 
 Para personagem detalhado, cenário e animação. A pessoa escolhe a ação no **Boneco 3D de poses** e manda o pedido. Você recebe um código.
 
@@ -46,7 +50,7 @@ Para personagem detalhado, cenário e animação. A pessoa escolhe a ação no *
 2. Use cada imagem só na função que o texto dá: **Personagem** manda em rosto, roupa e cores; **Pose** manda só na posição; **Estilo** manda só no acabamento.
 3. Gere **uma imagem só**, com todos os quadros na grade pedida e na maior resolução disponível.
 4. Confira quadro por quadro: qual perna está à frente, dois braços e duas pernas, enfeites no mesmo lado do corpo, pés na mesma linha.
-5. Salve o PNG exatamente em `entrega_png` e chame `entregar_arte`.
+5. Sem transparência de verdade, use fundo liso magenta `#FF00FF`, nunca xadrez. Salve o PNG exatamente em `entrega_png` e chame `entregar_arte`.
 6. A primeira chamada devolve a arte ampliada e ainda não grava nada. Olhe de verdade. Corrija uma vez, se precisar, e repita com `conferido` igual a `sim`.
 
 Pedido de **Marcar erros** traz `recortes_png`: mude só o que está nos círculos e devolva a folha na mesma proporção.

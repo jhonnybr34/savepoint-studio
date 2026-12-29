@@ -115,7 +115,7 @@ class Letters(unittest.TestCase):
         for part in ("32 × 32", "entregar_grade", "Sem referência", "Espada de gelo"):
             self.assertIn(part, d.description())
         links = []
-        with mock.patch("savepoint.ia.criacao.has_codex", return_value=True), mock.patch(
+        with mock.patch("savepoint.ia.outra.linked", return_value=True), mock.patch("savepoint.ia.criacao.has_codex", return_value=True), mock.patch(
             "savepoint.ia.criacao.confirm", return_value=True
         ), mock.patch("savepoint.ia.criacao.QMessageBox.information"), mock.patch(
             "savepoint.ia.criacao.QDesktopServices.openUrl", side_effect=lambda u: links.append(u.toEncoded().data().decode()) or True
@@ -130,7 +130,7 @@ class Letters(unittest.TestCase):
         self.assertNotIn("Espada", links[0])
         self.assertIn("Espada de gelo", prompt)
         d.way.setCurrentIndex(0)
-        self.assertEqual(d.provider.count(), 3)
+        self.assertEqual([d.provider.itemData(n) for n in range(d.provider.count())], ["codex", "outra", "api"])
         w.close()
 
     def test_request_without_reference_locks_cards(self):

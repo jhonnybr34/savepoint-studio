@@ -59,6 +59,11 @@ class Stage(QWidget):
         self.cache = None
         self.update()
 
+    def resizeEvent(self, event):
+        # Os pontos seguem o tamanho novo, então o desenho guardado também precisa ser refeito.
+        self.cache = None
+        super().resizeEvent(event)
+
     def points(self):
         spots = boneco.handles(self.pose, self.chibi)
         flat, _ = self.lens().project(list(spots.values()))
@@ -173,7 +178,7 @@ class PuppetDialog(QDialog):
         self.shape = QSlider(Qt.Orientation.Horizontal)
         self.shape.setRange(0, 100)
         self.shape.setFixedWidth(150)
-        self.shape.setToolTip("Adulto realista até cabeçudo")
+        self.shape.setToolTip("Tamanho da cabeça e do corpo: de adulto realista até cabeçudo")
         self.shape.valueChanged.connect(self.reshape)
         self.sides = QCheckBox("Cores por lado")
         self.sides.setChecked(True)
@@ -181,6 +186,7 @@ class PuppetDialog(QDialog):
         self.sides.toggled.connect(self.recolor)
         self.dots = QCheckBox("Pontos")
         self.dots.setChecked(True)
+        self.dots.setToolTip("Mostra os pontos que você arrasta para mudar a pose")
         self.dots.toggled.connect(self.toggle_dots)
         self.play = btn("▶ Tocar", self.toggle)
 
@@ -191,8 +197,8 @@ class PuppetDialog(QDialog):
         right = QVBoxLayout()
         right.addLayout(
             line(
-                *(btn(n, lambda y=y: self.look(y)) for n, y in VIEWS.items()),
-                None, text("Cabeçudo"), self.shape, self.sides, self.dots,
+                text("Ver de", "muted"), *(btn(n, lambda y=y: self.look(y)) for n, y in VIEWS.items()),
+                None, text("Realista", "muted"), self.shape, text("Cabeçudo", "muted"), self.sides, self.dots,
             )
         )
         right.addWidget(self.stage, 1)
@@ -218,7 +224,7 @@ class PuppetDialog(QDialog):
                 btn("Exportar PNGs…", self.export), None,
                 btn("Fechar", self.reject),
                 btn("Só guardar a guia", self.save),
-                btn("Pedir ao GPT", self.ask, "primary"),
+                btn("Pedir a animação", self.ask, "primary"),
             )
         )
         QShortcut(QKeySequence.StandardKey.Undo, self, activated=self.back)
@@ -354,7 +360,7 @@ class PuppetDialog(QDialog):
 
     def ask(self):
         if self.window_.scope <= 0:
-            return warn(self, "Abra o projeto do personagem antes de pedir ao GPT.")
+            return warn(self, "Abra o projeto do personagem antes de pedir.")
         self.asked = True
         self.save()
 

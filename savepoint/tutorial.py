@@ -3,7 +3,7 @@
 from functools import partial
 
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QListWidget, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QListWidget, QScrollArea, QVBoxLayout, QWidget
 
 from savepoint import guia
 from savepoint.widgets import btn, line, text
@@ -23,25 +23,25 @@ def progress(lib):
 # Assunto: explicação, passos, texto do botão, ação na janela e se precisa de um projeto aberto.
 TOPICS = {
     "Primeiros passos": (
-        "O Studio guarda suas artes, escreve o pedido para a IA e prepara tudo para o jogo. Quem desenha é o ChatGPT ou o "
-        "Claude, com a sua conta. Quem aprova é você.",
+        "O Studio guarda suas artes, escreve o pedido para a IA e prepara tudo para o jogo. Quem desenha é a IA que "
+        "você já usa. Quem aprova é você.",
         [
             "Crie um projeto e escreva o estilo dele: cores, traço e clima. Ele acompanha todos os pedidos.",
-            "Ligue a sua IA em Conexões. Copie o guia e cole no chat dela: ela configura o resto com você.",
+            "Ligue a sua IA em Conexões → Ver como ligar. Clique em Ligar no GPT ou no Claude. Para outra IA, copie o guia e cole no chat dela. Sem ligar, use Manual na hora de pedir.",
             "Peça a primeira arte. Descreva só o que você quer ver.",
             "A arte chega em Para revisar. Aprove, use Marcar erros para consertar um detalhe, ou Refazer tudo.",
         ],
         "Criar um projeto", "new_project", False,
     ),
     "Pedir uma arte": (
-        "Há dois jeitos de fazer. Pintada pelo GPT serve para arte com muito detalhe. Pixel art por letras serve para "
+        "Há dois jeitos de fazer. Arte pintada serve para arte com muito detalhe. Pixel art por letras serve para "
         "ícone, item e personagem pequeno.",
         [
-            "Clique em Pedir arte ao GPT e escolha o jeito.",
+            "Clique em Pedir arte e escolha o jeito.",
             "Dê um nome, escolha o tipo e descreva. O que você não escrever fica de fora.",
             "Marque até três imagens se quiser que ela siga alguma. Sem marcar nada, a arte nasce do zero.",
-            "Clique em Escrever o pedido com os estudos e leia o texto.",
-            "Mande. A conversa abre com o pedido pronto: aperte Enter lá.",
+            "Clique em Escrever o pedido e leia o texto.",
+            "Escolha quem vai fazer e mande. No Automático a IA precisa estar ligada. No Manual você copia o texto e traz a arte.",
         ],
         "Pedir uma arte", "create_art", True,
     ),
@@ -63,7 +63,7 @@ TOPICS = {
             "Clique em Animar → Boneco 3D de poses e escolha a ação.",
             "Escolha quatro ou seis desenhos e toque para ver.",
             "Arraste os pontos se quiser mudar a pose.",
-            "Clique em Pedir ao GPT, marque o seu personagem e mande.",
+            "Clique em Pedir a animação, marque o seu personagem e mande.",
             "A animação chega em Para revisar, separada em quadros.",
             "Use Revisar para achar o quadro errado: vizinhos por baixo, folhear, caminho da mão e cada região de perto.",
             "Use Marcar erros: circule o defeito, escreva o que é e a IA corrige só aquele pedaço.",
@@ -148,6 +148,13 @@ class Tutorial(QDialog):
         side.addWidget(self.area, 1)
         self.act = btn("", self.start, "primary")
         self.tour = btn("Mostrar na tela", self.follow, "", "Aponta cada botão e espera você usar")
+        watch = getattr(window, "watch", None)
+        if watch:
+            auto = QCheckBox("Explicar cada tela na primeira vez")
+            auto.setChecked(watch.on)
+            auto.toggled.connect(watch.turn)
+            again = btn("Explicar tudo de novo", lambda: (watch.again(), auto.setChecked(True), again.setText("Pronto")), "quiet")
+            side.addLayout(line(auto, None, text("F1 explica a tela aberta", "muted"), again))
         side.addLayout(line(self.tour, btn("Ajuda completa", lambda: window.manual(self)), None, btn("Fechar", self.reject), self.act))
         lay.addLayout(side, 1)
         self.list.currentRowChanged.connect(lambda n: self.show_topic(list(TOPICS)[n]))

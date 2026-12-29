@@ -18,7 +18,7 @@ from PySide6.QtGui import QPainter, QColor, QPixmap
 from PySide6.QtCore import Qt, QPointF, QTimer
 from PIL import Image
 from savepoint.atelie.arte import decode
-from savepoint.widgets import confirm, btn, combo, line, safe, text, warn, spin
+from savepoint.widgets import Empty, thumb as thumb_icon, confirm, btn, combo, line, safe, text, warn, spin
 
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -123,7 +123,7 @@ def tile(pose, label):
 class PoseDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Save Point Studio   /   Manequim de poses")
+        self.setWindowTitle("Guias 2D antigas")
         self.setStyleSheet(
             "QWidget#gallerySide {background:transparent} QDialog > QPushButton {padding:7px 10px}"
         )
@@ -154,7 +154,7 @@ class PoseDialog(QDialog):
             button = btn(key, lambda k=key: self.browse(k))
             button.setCheckable(True)
             button.setStyleSheet(
-                "QPushButton{padding:6px 2px;font-size:12px} QPushButton:checked{background:#86e7c0;color:#102521;border-color:#86e7c0;font-weight:bold}"
+                "QPushButton{padding:6px 2px;font-size:12px} QPushButton:checked{background:#f2b84b;color:#241a08;border-color:#f2b84b;font-weight:bold}"
             )
             self.buttons[key] = button
             choices.addWidget(button, i // 3, i % 3)
@@ -236,7 +236,7 @@ class PoseDialog(QDialog):
         )
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setStyleSheet(
-            "background:#111923;border:1px dashed #41546c;border-radius:8px;padding:14px"
+            "background:#1b1d20;border:1px dashed #5b606a;border-radius:8px;padding:14px"
         )
         l.addWidget(self.listing)
         l.addWidget(self.empty)
@@ -379,7 +379,7 @@ class PoseDialog(QDialog):
         self.library.clear()
         for pose in poses:
             self.library.addItem(tile(pose, pose.name))
-        self.count.setText(f"{key.upper()}    /    {len(poses)} FASES")
+        self.count.setText(f"{key}: {len(poses)} fases")
         self.use.setText(f"Usar sequência inteira  •  {len(poses)} poses")
         self.library.setCurrentRow(0)
         self.choose(0)
@@ -415,7 +415,7 @@ class PoseDialog(QDialog):
             self.listing.addItem(tile(pose, f"{n + 1:02}"))
         self.listing.setCurrentRow(i)
         self.listing.blockSignals(False)
-        self.caption.setText(f"SEQUÊNCIA    /    {len(self.saved)} DE 24")
+        self.caption.setText(f"Sequência: {len(self.saved)} de 24")
         self.empty.setVisible(not self.saved)
         self.listing.setVisible(bool(self.saved))
         self.overwrite.setEnabled(bool(self.saved))
@@ -569,7 +569,7 @@ def prepare_images(parent):
         return warn(parent, "Abra uma biblioteca ou projeto com pelo menos duas imagens aprovadas.")
     d = QDialog(parent)
     d.resize(800,min(805,d.screen().availableGeometry().height()-65))
-    d.setWindowTitle("Preparar poses   /   Início, transições e fim")
+    d.setWindowTitle("Preparar poses")
     l = QVBoxLayout(d)
     l.addWidget(
         text(
@@ -585,7 +585,7 @@ def prepare_images(parent):
     for it in approved:
         pm = QPixmap()
         pm.loadFromData(it["thumb"])
-        items.addItem(QListWidgetItem(QIcon(pm), it["title"]))
+        items.addItem(QListWidgetItem(thumb_icon(pm), it["title"]))
     order = QListWidget()
     order.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
     from savepoint.animacao.celulas_pose import cell,choose
@@ -612,8 +612,9 @@ def prepare_images(parent):
     for i in range(items.count()):
         items.item(i).setData(Qt.ItemDataRole.UserRole, i)
     l.addWidget(items)
-    l.addLayout(line(text("SEQUÊNCIA   /   Arraste para reordenar", "eyebrow"),None,btn("Adicionar",lambda:insert(items.currentItem())),btn("Escolher na folha…",lambda:insert(items.currentItem(),True))))
+    l.addLayout(line(text("Sequência: arraste para mudar a ordem", "eyebrow"),None,btn("Adicionar",lambda:insert(items.currentItem())),btn("Escolher na folha…",lambda:insert(items.currentItem(),True))))
     l.addWidget(order)
+    Empty(order, "Dê dois cliques numa arte acima para colocar aqui.")
     bg = combo(["Verde", "Azul"])
     size = combo(["1920 × 1080", "1280 × 720"])
     match_height=QCheckBox("Igualar alturas")

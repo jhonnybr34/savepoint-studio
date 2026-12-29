@@ -1,9 +1,11 @@
 import sys
-from savepoint.widgets import run_job, warn, confirm, fit, safe
+import time
+from savepoint.widgets import run_job, warn, confirm, fit, safe, thumb, Empty
 from savepoint.ia import visao
 from PySide6.QtWidgets import QProxyStyle, QTextBrowser, QMenu, QInputDialog, QTabBar, QCheckBox
 from PySide6.QtGui import QDesktopServices, QShortcut
 from PySide6.QtCore import QUrl
+from shiboken6 import isValid
 from pathlib import Path
 from savepoint import resources, previa
 from savepoint.icones import DARK, INK, icon, pixmap
@@ -38,6 +40,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QPlainTextEdit,
 )
+from savepoint.versao import VERSION
 from savepoint.biblioteca.memoria import Library, ESTUDOS, PESSOAL, ESTADOS, search_key, MAX_IMAGE
 
 C = Qt.AlignmentFlag.AlignCenter
@@ -164,7 +167,7 @@ class Art(QWidget):
             p.drawPixmap(14, 14, pixmap("relogio" if waiting else "nota", MINT, 20))
             p.setPen(QColor("#c9cbd0"))
             p.setFont(QFont("Segoe UI", 9))
-            snippet = "O GPT ainda não entregou." if waiting else " ".join(self.item["notes"].split())[:150]
+            snippet = "Esperando a IA entregar." if waiting else " ".join(self.item["notes"].split())[:150]
             p.drawText(
                 self.rect().adjusted(14, 42, -12, -8),
                 Qt.TextFlag.TextWordWrap | Qt.AlignmentFlag.AlignLeft,
@@ -250,11 +253,11 @@ class Form(QDialog):
             self.purpose = QComboBox()
             self.purpose.addItems(["Arte", "Referência"])
             self.purpose.setCurrentText(data.get("purpose", "Referência"))
-            lay.addWidget(label("Uso da imagem • independente da aprovação", "section"))
+            lay.addWidget(label("Para que serve", "section"))
             lay.addWidget(self.purpose)
             lay.addWidget(
                 label(
-                    "Fichas aprovadas ficam acessíveis aos agentes do projeto vinculado.",
+                    "Arte vai para o jogo. Referência só serve de exemplo. A sua IA vê apenas as aprovadas.",
                     "muted",
                     True,
                 )
@@ -291,12 +294,12 @@ class Form(QDialog):
             line.addWidget(self.state)
             lay.addLayout(line)
         lay.addWidget(
-            label("Direção de arte" if project else "Notas e decisões", "section")
+            label("Estilo do jogo • pode deixar para depois" if project else "Notas", "section")
         )
         self.notes = QPlainTextEdit()
         self.notes.setPlainText(data.get("notes", ""))
         self.notes.setPlaceholderText(
-            "Estilo, paleta, escala, luz, acabamento…"
+            "Ex. pixel art, contorno escuro, cores quentes, clima de vila à noite. Vai junto em todos os pedidos."
             if project
             else "O que manter? O que corrigir?"
         )
@@ -304,7 +307,7 @@ class Form(QDialog):
         line = box(horizontal=True)
         line.addStretch()
         line.addWidget(button("Cancelar", self.reject))
-        line.addWidget(button("Salvar", self.accept, "primary"))
+        line.addWidget(button("Criar projeto" if title == "Novo projeto" else "Salvar", self.accept, "primary"))
         lay.addLayout(line)
         self.title.setFocus()
         self.title.selectAll()
@@ -347,6 +350,8 @@ class Studio(QMainWindow):
         self.shown = self.page_size
         self.compact = False
         self.items = []
+        self.folders = {}
+        self.person = None
         self.cols = 0
         self.setWindowTitle("Save Point Studio   ·   Biblioteca de arte")
         self.resize(1350, 835)
@@ -397,7 +402,10 @@ class Studio(QMainWindow):
         links.addWidget(button("Conexões", self.settings, "quiet", "conexao"))
         links.addWidget(button("Ajuda", self.help, "quiet", "ajuda"))
         left.addLayout(links)
-        left.addWidget(label("Versão 1.0.0", "sub"))
+        self.fresh = button("", self.new_version, "quiet", "importar")
+        self.fresh.hide()
+        left.addWidget(self.fresh)
+        left.addWidget(label("Versão " + VERSION, "sub"))
         center = QWidget()
         main.addWidget(center, 1)
         body = box(center, margins=(22, 18, 18, 10), space=9)
@@ -418,6 +426,9 @@ class Studio(QMainWindow):
         self.sections.setElideMode(Qt.TextElideMode.ElideNone)
         self.sections.setDrawBase(False)
         self.sections.currentChanged.connect(self.switch_section)
+        self.sections.tabBarClicked.connect(
+            lambda n: self.open_person(None) if self.person and n == self.sections.currentIndex() else None
+        )
         body.addWidget(self.sections)
         find = box(horizontal=True, space=7)
         self.query = QLineEdit()
@@ -436,6 +447,16 @@ class Studio(QMainWindow):
         self.counter = label("", "muted")
         find.addWidget(self.counter)
         body.addLayout(find)
+        self.trail = QWidget()
+        row = box(self.trail, True, space=8)
+        row.addWidget(button("← Todos os personagens", lambda: self.open_person(None)))
+        self.who = label("", "section")
+        row.addWidget(self.who, 1)
+        poses = button("Poses e direções", lambda: self.cast(self.person), "", "pessoa")
+        poses.setToolTip("O que já está pronto neste personagem e o que falta")
+        row.addWidget(poses)
+        self.trail.hide()
+        body.addWidget(self.trail)
         self.scroller = QScrollArea()
         self.scroller.setWidgetResizable(True)
         self.scroller.setHorizontalScrollBarPolicy(
@@ -478,17 +499,26 @@ class Studio(QMainWindow):
 
     @staticmethod
     def menu(text, *entries, role="", image=""):
-        """Botão com lista. None desenha uma divisão."""
+        """Botão com lista. None desenha uma divisão e uma lista no lugar da ação abre outro menu."""
         b = button(text, lambda: None, role, image)
         options = QMenu(b)
-        for entry in entries:
-            if entry is None:
-                options.addSeparator()
-                continue
-            name, fn, *extra = entry
-            action = options.addAction(name, lambda fn=fn: fn())
-            if extra:
-                action.setIcon(icon(extra[0]))
+        from savepoint.dicas import Card
+
+        def fill(menu, rows):
+            for entry in rows:
+                if entry is None:
+                    menu.addSeparator()
+                    continue
+                name, fn, *extra = entry
+                if isinstance(fn, list):
+                    fill(menu.addMenu(name), fn)
+                    continue
+                action = menu.addAction(name, lambda fn=fn: fn())
+                if extra:
+                    action.setIcon(icon(extra[0]))
+            Card(menu)
+
+        fill(options, entries)
         b.setMenu(options)
         return b
 
@@ -501,8 +531,8 @@ class Studio(QMainWindow):
         self.clear(self.tools)
         add = self.tools.addWidget
         kit = self.scope > 0 and self.lib.kit(self.scope)
-        ask = button("Pedir arte" if self.narrow else "Pedir arte ao GPT", self.create_art, "primary", "criar")
-        ask.setToolTip("Pedir arte ao GPT")
+        ask = button("Pedir arte", self.create_art, "primary", "criar")
+        ask.setToolTip("Descreva, e a IA que você escolher desenha")
         add(ask)
         if self.scope == ESTUDOS:
             self.tools.addStretch()
@@ -518,9 +548,11 @@ class Studio(QMainWindow):
                     ("Dividir folha de sprites…", lambda: self.new_animation(True), "grade"),
                     ("Montar a partir de vídeo…", lambda: open_video(self), "video"),
                     None,
-                    ("Planejar por texto…", lambda: show_motion(self), "nota"),
-                    ("Preparar imagens aprovadas…", lambda: prepare_images(self), "imagem"),
-                    ("Guias 2D antigas…", lambda: PoseDialog(self).exec(), "relogio"),
+                    ("Outros jeitos", [
+                        ("Planejar por texto…", lambda: show_motion(self), "nota"),
+                        ("Preparar imagens aprovadas…", lambda: prepare_images(self), "imagem"),
+                        ("Guias 2D antigas…", lambda: PoseDialog(self).exec(), "relogio"),
+                    ]),
                     image="andar",
                 )
             )
@@ -535,7 +567,6 @@ class Studio(QMainWindow):
         bring = [
             ("Imagens…", self.images, "imagem"),
             ("Nota…", self.note, "nota"),
-            ("Página aberta no Affinity…", self.receive_affinity, "importar"),
         ]
         more = [("Buscar imagem por descrição…", self.semantic, "buscar")]
         if self.scope == PESSOAL:
@@ -564,6 +595,11 @@ class Studio(QMainWindow):
         rest = self.menu("" if self.narrow else "Mais opções", *more, role="quiet", image="opcoes")
         rest.setToolTip("Mais opções")
         rest.setAccessibleName("Mais opções")
+        if self.narrow:
+            # Sem espaço para tudo, o texto vale mais que o desenho.
+            for n in range(self.tools.count()):
+                if b := self.tools.itemAt(n).widget():
+                    b.setIcon(QIcon())
         add(rest)
 
     def letters(self, item=None):
@@ -697,27 +733,6 @@ class Studio(QMainWindow):
 
         catalogo.show(self)
 
-    def receive_affinity(self):
-        from savepoint.integracoes import affinity
-        from PySide6.QtCore import QStandardPaths
-
-        dest = max(0, self.scope)
-        msg = (
-            "Importar a página ativa do Affinity como uma nova imagem composta em "
-            + ("Minha biblioteca" if not dest else self.lib.project(dest)["name"])
-            + "? O Affinity grava um PNG temporário na Área de Trabalho, que pode ser sincronizada pelo OneDrive. "
-            "O Studio o remove após a transferência."
-        )
-        if not confirm(self, "Importar do Affinity", msg):
-            return
-        desktop = QStandardPaths.writableLocation(
-            QStandardPaths.StandardLocation.DesktopLocation
-        )
-        raw = run_job(
-            self, "Importando a página ativa…", lambda: affinity.receive_active(desktop)
-        )
-        self.review_images([("Retorno do Affinity", raw)], True)
-
     def start_editor(self, it=None, timeline=False):
         from savepoint.atelie.editor import Editor, new_piece
 
@@ -776,7 +791,7 @@ class Studio(QMainWindow):
             )
         ):
             self.load(scope)
-            self.sections.setCurrentIndex(2)
+            self.go("Em criação")
         else:
             self.reload()
         d.deleteLater()
@@ -803,7 +818,7 @@ class Studio(QMainWindow):
         if confirm(
             self,
             "Excluir projeto?",
-            f"A exclusão local de {name} remove todas as fichas, camadas e pedidos. Exporte uma cópia antes de continuar. Excluir agora?",
+            f"{name} some deste computador, com todas as artes e pedidos dele. Não tem volta. Se quiser guardar, exporte antes. Excluir agora?",
         ):
             self.lib.delete_project(self.scope)
             self.load(ESTUDOS)
@@ -845,7 +860,7 @@ class Studio(QMainWindow):
                 was_pending = self.section() == "Em criação"
                 self.reload()
                 if was_pending and not self.pending:
-                    self.sections.setCurrentIndex(3)
+                    self.go("Em revisão")
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls():
@@ -881,11 +896,12 @@ class Studio(QMainWindow):
         from savepoint.ia.direcao import rank_cards
 
         d = QDialog(self)
-        d.setWindowTitle("Buscar em bibliotecas e projetos • somente neste computador")
-        d.resize(680, 510)
+        d.setWindowTitle("Buscar em tudo")
+        d.resize(720, 560)
         layout = box(d, margins=(18, 18, 18, 18))
         q = QLineEdit()
-        q.setPlaceholderText("Assunto, técnica, título ou descrição…")
+        q.setPlaceholderText("Nome, assunto ou técnica. Dois cliques abrem.")
+        q.setClearButtonEnabled(True)
         layout.addWidget(q)
         where = QComboBox()
         where.addItem("Todas as bibliotecas e projetos", None)
@@ -901,10 +917,16 @@ class Studio(QMainWindow):
 
         layout.addLayout(line(where, kind))
         rows = QListWidget()
+        rows.setIconSize(QSize(34, 34))
         layout.addWidget(rows)
+        Empty(rows, "Escreva acima. Os resultados aparecem enquanto você digita.")
+        delay = QTimer(d, singleShot=True, interval=180)
 
         def search():
+            delay.stop()
             rows.clear()
+            if not q.text().strip():
+                return
             for scope, name in [(-1, "Estudos universais"), (0, "Minha biblioteca")] + [
                 (p["id"], p["name"]) for p in self.lib.projects()
             ]:
@@ -927,7 +949,7 @@ class Studio(QMainWindow):
                     )
                     row.setData(Qt.ItemDataRole.UserRole, (scope, item["id"]))
                     if item["thumb"]:
-                        row.setIcon(QIcon(pix(item["thumb"])))
+                        row.setIcon(thumb(pix(item["thumb"])))
                     rows.addItem(row)
             if where.currentData() in (None, 0) and kind.currentIndex() in (0, 4):
                 from savepoint.biblioteca.catalogo import coverage
@@ -948,11 +970,13 @@ class Studio(QMainWindow):
                 rows.setCurrentRow(0)
             else:
                 empty = QListWidgetItem(
-                    "Nenhum resultado. Experimente outro termo ou filtro."
+                    "Nada com esse nome. Tente outra palavra ou procure pela imagem."
                 )
                 empty.setFlags(Qt.ItemFlag.NoItemFlags)
                 rows.addItem(empty)
 
+        delay.timeout.connect(search)
+        q.textChanged.connect(lambda *_: delay.start())
         q.returnPressed.connect(search)
         where.currentIndexChanged.connect(search)
         kind.currentIndexChanged.connect(search)
@@ -985,20 +1009,21 @@ class Studio(QMainWindow):
             rows.clear()
             for it in sorted(cards, key=lambda i: -scores[i["id"]])[:100]:
                 row = QListWidgetItem(
-                    QIcon(pix(it["thumb"])),
+                    thumb(pix(it["thumb"])),
                     f"{scopes[it['scope']]}   /   {it['title']}   •   semelhança visual",
                 )
                 row.setData(Qt.ItemDataRole.UserRole, (it["scope"], it["id"]))
                 rows.addItem(row)
             rows.setCurrentRow(0)
 
-        layout.addLayout(
-            line(
-                button("Buscar no texto", search, "primary"),
-                button("Buscar imagens com IA local", visual_search),
-            )
-        )
-        layout.addWidget(button("Abrir ficha selecionada", d.accept))
+        looks = button("Procurar pelo que aparece na imagem", visual_search)
+        looks.setToolTip("Acha a arte pelo desenho, mesmo com outro nome. Roda neste computador.")
+        go = button("Abrir", d.accept, "primary")
+        # Enter no campo busca. Sem isto, o Qt aciona o primeiro botão da janela.
+        for b in (looks, go):
+            b.setAutoDefault(False)
+        layout.addLayout(line(looks, None, go))
+        search()
         if (
             d.exec()
             and rows.currentItem()
@@ -1106,7 +1131,8 @@ class Studio(QMainWindow):
 
     def settings(self):
         """Cada bloco diz para que serve antes do botão."""
-        from savepoint.integracoes import affinity
+        from savepoint import atualizar
+        from savepoint.ia import outra
 
         d = QDialog(self)
         d.setWindowTitle("Conexões")
@@ -1124,21 +1150,9 @@ class Studio(QMainWindow):
             lay.addLayout(row)
             lay.addSpacing(10)
 
-        def share(here):
-            QApplication.clipboard().setText(resources.agent_guide(here))
-            info.setText(
-                "Guia deste computador copiado. Cole no chat do seu assistente."
-                if here
-                else "Guia para enviar copiado. Ele não leva seu nome de usuário nem suas pastas."
-            )
-
-        def probe():
-            available = run_job(d, "Verificando servidor do Affinity…", affinity.probe)
-            info.setText(
-                "Affinity conectado."
-                if available
-                else "O Affinity respondeu, mas esta versão não aceita comandos."
-            )
+        def share():
+            QApplication.clipboard().setText(resources.agent_guide(False))
+            info.setText("Guia para enviar copiado. Ele não leva seu nome de usuário nem suas pastas.")
 
         def install():
             if self.get_clip():
@@ -1146,10 +1160,10 @@ class Studio(QMainWindow):
                 info.setText("Busca por descrição pronta.")
 
         block(
-            "Ligar o Studio ao GPT ou ao Claude",
-            "O assistente passa a receber seus pedidos e a devolver a arte aqui. Copie o guia e cole no chat dele.",
-            button("Copiar para este computador", lambda: share(True), "primary", "copiar"),
-            button("Copiar para outra pessoa", lambda: share(False), "", "enviar"),
+            "Ligar a sua IA",
+            "Ligada, ela lê o pedido e devolve a arte aqui sozinha. É uma vez só. Dá para usar sem ligar, no jeito manual.",
+            button("Ver como ligar", lambda: outra.connect(d, self.lib), "primary", "conexao"),
+            button("Copiar guia para outra pessoa", share, "", "enviar"),
         )
         if self.scope > 0:
             block(
@@ -1164,10 +1178,15 @@ class Studio(QMainWindow):
             "O download é feito uma vez e suas imagens não saem do computador.",
             find,
         )
+        settings = atualizar.Settings(self.lib.root)
+        auto = QCheckBox("Procurar sozinho uma vez por dia")
+        auto.setChecked(settings.read()["auto"])
+        auto.toggled.connect(lambda on: settings.write(auto=on))
         block(
-            "Affinity",
-            "Opcional. Leva e traz desenhos do programa Affinity, se você usa.",
-            button("Testar conexão", probe),
+            "Atualização",
+            "Quando sai uma versão nova, o Studio baixa e troca ao fechar. Se você editar os arquivos do programa, ele para de se atualizar.",
+            button("Procurar agora", lambda: (info.setText("Procurando…"), self.look_for_version(lambda s: isValid(info) and info.setText(s)))),
+            auto,
         )
         block(
             "Seus dados",
@@ -1180,7 +1199,7 @@ class Studio(QMainWindow):
         )
         lay.addWidget(info)
         row = box(horizontal=True)
-        row.addWidget(label("Save Point Studio 1.0.0", "sub"))
+        row.addWidget(label("Save Point Studio " + VERSION, "sub"))
         row.addStretch()
         row.addWidget(button("Fechar", d.accept))
         lay.addLayout(row)
@@ -1189,6 +1208,51 @@ class Studio(QMainWindow):
         d.resize(640, lay.heightForWidth(640) + 24)
         d.setMinimumHeight(min(d.height(), 700))
         d.exec()
+
+    def look_for_version(self, told=None):
+        """Procura em segundo plano. Sem internet, tenta de novo no outro dia sem avisar."""
+        from savepoint import atualizar
+        from savepoint.widgets import Work
+
+        if getattr(self, "job", None) and self.job.isRunning():
+            return
+        self.job = job = Work(self)
+        job.fn, job.error, job.result = lambda: atualizar.look(atualizar.home()), None, None
+        settings = atualizar.Settings(self.lib.root)
+
+        def done():
+            if job.error:
+                if told:
+                    told("Não deu para atualizar agora. Confira a internet e se a pasta do programa pode ser alterada.")
+                return
+            settings.write(last=time.time())
+            state, version = job.result
+            self.show_version(state, version)
+            if told:
+                told(atualizar.SAID[state].format(version))
+
+        job.finished.connect(done)
+        job.start()
+
+    def show_version(self, state, version):
+        self.version_state = state
+        self.fresh.setVisible(state in ("pronta", "editado"))
+        self.fresh.setText(f"Atualizar para {version}" if state == "pronta" else f"Saiu a {version}")
+        self.fresh.setToolTip("Reinicia o Studio já na versão nova" if state == "pronta" else "Ver como receber")
+
+    def new_version(self):
+        from savepoint import atualizar
+
+        version = self.fresh.text().split()[-1]
+        if self.version_state == "editado":
+            if confirm(self, "Versão nova", atualizar.SAID["editado"].format(version) + "\n\nAbrir a página para baixar?"):
+                QDesktopServices.openUrl(QUrl(atualizar.page()))
+            return
+        if not self.mark.alone():
+            return warn(self, "Há outra janela do Studio aberta. Feche a outra e tente de novo.")
+        if confirm(self, "Atualizar agora?", f"O Studio fecha e abre de novo na versão {version}. Suas artes não mudam."):
+            self.restart = True
+            self.close()
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -1206,7 +1270,7 @@ class Studio(QMainWindow):
             self.paint_cards()
 
     def columns(self):
-        return max(1, self.scroller.viewport().width() // 218)
+        return max(1, self.scroller.viewport().width() // 200)
 
     @staticmethod
     def clear(layout):
@@ -1241,6 +1305,8 @@ class Studio(QMainWindow):
 
     def load(self, scope, focus=None):
         old = self.section() if self.scope == scope else ""
+        if self.scope != scope:
+            self.person = None
         self.scope, self.key, self.similar = scope, focus, None
         self.scores = {}
         self.shown = self.page_size
@@ -1256,7 +1322,7 @@ class Studio(QMainWindow):
                     code=r["id"],
                     scope=scope,
                     title=r["title"],
-                    category="Pedido MCP",
+                    category="Pedido",
                     notes=r["prompt"],
                     state="Aguardando agente",
                     thumb=None,
@@ -1271,15 +1337,25 @@ class Studio(QMainWindow):
                     )
                 )
             ]
+        self.folders = {}
+        if scope > 0:
+            from savepoint.animacao.elenco import folders
+
+            self.folders = folders(self.lib, scope, self.items)
+        if self.person not in self.folders:
+            self.person = None
         self.sections.blockSignals(True)
         while self.sections.count():
             self.sections.removeTab(0)
         selected = next((self.group(it) for it in self.items if it["id"] == focus), old)
+        if old == "Personagens" and any(it["id"] == focus for it in self.folders.get(self.person, ())):
+            selected = old
         groups = (
             ["Minhas artes", "Referências", "Estudos", "Notas", "Tudo"]
             if scope == 0
             else [
                 "Tudo",
+                "Personagens",
                 "Referências",
                 "Em criação",
                 "Em revisão",
@@ -1300,12 +1376,16 @@ class Studio(QMainWindow):
                 if name == "Tudo"
                 else len(self.pending)
                 if name == "Em criação"
+                else len(self.folders)
+                if name == "Personagens"
                 else sum(self.group(it) == name for it in self.items)
             )
             shown = {"Em criação": "Aguardando IA", "Em revisão": "Para revisar"}
             index = self.sections.addTab(f"{shown.get(name, name)}  {count}")
             self.sections.setTabData(index, name)
             always = ("Tudo", "Minhas artes", "Em revisão", "Aprovadas", "Referências")
+            if scope > 0 and not self.lib.kit(scope):
+                always += ("Personagens",)
             self.sections.setTabVisible(index, bool(count or name == selected or name in always))
             if name == selected:
                 self.sections.setCurrentIndex(index)
@@ -1372,7 +1452,38 @@ class Studio(QMainWindow):
     def section(self):
         return self.sections.tabData(self.sections.currentIndex()) or ""
 
+    def go(self, name):
+        """Abre a aba pelo nome. A posição muda conforme o projeto."""
+        for n in range(self.sections.count()):
+            if self.sections.tabData(n) == name:
+                self.sections.setCurrentIndex(n)
+
+    def open_person(self, name):
+        self.person, self.key = name, None
+        self.scores, self.similar = {}, None
+        self.query.blockSignals(True)
+        self.query.clear()
+        self.query.blockSignals(False)
+        self.bycat.setCurrentIndex(0)
+        self.filter()
+
+    def shelf(self):
+        """Um cartão por personagem, com a melhor arte dele na capa."""
+        out = []
+        for n, (name, cards) in enumerate(self.folders.items(), 1):
+            if not cards:
+                continue
+            cover = next((i for i in cards if i["state"] == "Aprovado"), cards[0])
+            waiting = sum(self.group(i) == "Em revisão" for i in cards)
+            count = f"{len(cards)} ficha" + "s" * (len(cards) > 1) + (f"  •  {waiting} para revisar" if waiting else "")
+            out.append(dict(
+                id=-1000000 - n, scope=self.scope, title=name, category=count, notes="", state="", palette="",
+                signature=None, purpose="Personagem", thumb=cover["thumb"],
+            ))
+        return out
+
     def switch_section(self, *args):
+        self.person = None
         self.scores = {}
         self.similar = None
         self.bycat.setCurrentIndex(0)
@@ -1382,16 +1493,28 @@ class Studio(QMainWindow):
     def filter(self, *unused):
         self.shown = self.page_size
         words = search_key(self.query.text()).split()
+        people = self.section() == "Personagens"
+        shelf = people and not self.person and not self.scores and not self.similar
+        self.trail.setVisible(bool(people and self.person))
+        self.who.setText(self.person or "")
         self.visible_cards = [
             i
-            for i in (self.pending if self.section() == "Em criação" else self.items)
+            for i in (
+                self.pending if self.section() == "Em criação"
+                else self.shelf() if shelf
+                else self.folders[self.person] if people and self.person
+                else [i for cards in self.folders.values() for i in cards] if people
+                else self.items
+            )
             if (
                 self.scope < 0
+                or people
                 or self.section() in ("Tudo", "Em criação")
                 or self.group(i) == self.section()
             )
             and (
-                not self.bycat.currentIndex()
+                shelf
+                or not self.bycat.currentIndex()
                 or self.bycat.currentText() == i["category"]
             )
             and (
@@ -1416,8 +1539,10 @@ class Studio(QMainWindow):
                 )
             )
         if self.key not in {i["id"] for i in self.visible_cards}:
-            self.key = self.visible_cards[0]["id"] if self.visible_cards else None
-        self.counter.setText(str(len(self.visible_cards)) + (" ficha" if len(self.visible_cards) == 1 else " fichas"))
+            self.key = self.visible_cards[0]["id"] if self.visible_cards and not shelf else None
+        kind = "personagem" if shelf else "ficha"
+        many = {"personagem": "personagens", "ficha": "fichas"}[kind]
+        self.counter.setText(f"{len(self.visible_cards)} {kind if len(self.visible_cards) == 1 else many}")
         self.hint.setText(
             "Semelhança por assunto"
             if self.scores
@@ -1441,20 +1566,30 @@ class Studio(QMainWindow):
         self.shown = min(max(self.shown, self.page_size), len(self.visible_cards))
         self.add_tiles(0)
         if not self.visible_cards:
+            if self.section() == "Personagens" and not self.folders:
+                self.grid.addWidget(label("Nenhum personagem ainda", "headline"), 0, 0, 1, self.cols)
+                tip = "Junte as artes de cada um e elas aparecem aqui, separadas por nome."
+                self.grid.addWidget(button(f"Montar um personagem\n{tip}", self.cast, "step", "pessoa"), 1, 0, 1, self.cols)
+                return
             if self.items or self.scope <= 0:
                 self.grid.addWidget(label("Nenhuma ficha com estes filtros.", "muted", True), 0, 0, 1, self.cols)
                 return
             self.grid.addWidget(label("Comece por aqui", "headline"), 0, 0, 1, self.cols)
             steps = [
                 ("Trazer a arte do personagem", "Uma imagem aprovada mantém tudo igual depois.", self.images, "imagem"),
-                ("Pedir arte ao GPT", "O Studio escreve o pedido e abre o Codex.", self.create_art, "criar"),
+                ("Pedir arte", "Você descreve, o Studio escreve o pedido e a sua IA desenha.", self.create_art, "criar"),
                 ("Pixel art por letras", "Cada letra vira um pixel. Bom para ícones e para reduzir uma arte pronta.", self.letters, "letras"),
-                ("Animar com o boneco 3D", "Escolha a ação e o GPT desenha os quadros.", self.puppet, "andar"),
+                ("Animar com o boneco 3D", "Escolha a ação e a IA desenha os quadros.", self.puppet, "andar"),
             ]
             for n, (name, tip, fn, image) in enumerate(steps, 1):
                 self.grid.addWidget(button(f"{name}\n{tip}", fn, "step", image), n, 0, 1, self.cols)
 
     def choose(self, k):
+        folder = next((i for i in self.visible_cards if i["id"] == k and i["purpose"] == "Personagem"), None)
+        if folder:
+            # Depois do clique: abrir a pasta apaga o cartão clicado.
+            QTimer.singleShot(0, lambda: self.open_person(folder["title"]))
+            return
         self.key = k
         for i in range(self.grid.count()):
             tile = self.grid.itemAt(i).widget()
@@ -1473,7 +1608,9 @@ class Studio(QMainWindow):
         if self.similar or self.scores:
             add(button("Limpar busca visual", self.reset_sort))
         if not it:
-            add(label("Selecione uma ficha para ver seus detalhes.", "muted", True))
+            shelf = self.section() == "Personagens" and not self.person and self.folders
+            say = "Clique num personagem para ver as artes dele." if shelf else "Selecione uma ficha para ver seus detalhes."
+            add(label(say, "muted", True))
             self.side.addStretch()
             return
         art = Art(it, True)
@@ -1523,7 +1660,17 @@ class Studio(QMainWindow):
         if it.get("purpose") == "Pedido":
             from savepoint.ia.criacao import hand_over
 
-            add(button("Abrir a conversa", lambda: hand_over(self, self.lib, [it["code"]]), "primary", "enviar"))
+            from savepoint.ia.outra import by_hand
+
+            def carry():
+                key = by_hand(self, self.lib, it["code"])
+                if key:
+                    self.load(self.scope, key)
+
+            add(button("Mandar de novo", lambda: hand_over(self, self.lib, [it["code"]]), "primary", "enviar"))
+            fetch = button("Trazer a arte pronta", carry, "", "importar")
+            fetch.setToolTip("Para quando a IA não está ligada ao Studio: copie o texto, leve as imagens e traga o resultado")
+            add(fetch)
             add(button("Gerenciar pedidos", self.agents))
             return
         if it["thumb"]:
@@ -1742,7 +1889,7 @@ class Studio(QMainWindow):
         if key:
             r = self.lib.project(key)
             data = dict(title=r["name"], notes=r["style"])
-        d = Form(self, "Direção de arte" if key else "Novo projeto", data, True)
+        d = Form(self, "Estilo do projeto" if key else "Novo projeto", data, True)
         if d.exec():
             self.load(self.lib.create(d.title.text(), d.notes.toPlainText(), key))
 
@@ -1839,6 +1986,19 @@ class Studio(QMainWindow):
         from savepoint.biblioteca.memoria import prepare
 
         scope = max(self.scope, 0)
+        if scope and len(batch) == 1:
+            from savepoint.ia import outra
+
+            code = outra.match(self, self.lib, scope)
+            if code is None:
+                return
+            if code:
+                source = batch[0][1]
+                try:
+                    key = outra.bring(self.lib, code, source.read_bytes() if isinstance(source, Path) else source)
+                except ValueError as e:
+                    return warn(self, e)
+                return self.load(scope, key)
         dest = "Minha biblioteca" if scope == 0 else self.lib.project(scope)["name"]
         choices = []
         common = None
@@ -1924,8 +2084,8 @@ class Studio(QMainWindow):
 
         choice = combo(
             [
-                "Projeto editável • todas as fichas",
-                "Só artes aprovadas • composição visível",
+                "Projeto inteiro, para continuar editando",
+                "Só as artes aprovadas",
             ]
         )
         counts = sum(i["state"] == "Aprovado" and bool(i["thumb"]) for i in self.items)
@@ -1934,16 +2094,16 @@ class Studio(QMainWindow):
         def describe(i):
             if i == 0:
                 note.setText(
-                    f"Compartilha {len(self.items)} fichas com a direção de arte, conjuntos de referências, todas as versões, pranchetas, quadros, camadas ocultas e notas. A memória pessoal fica fora, exceto pelo que você copiou para este projeto."
+                    f"Vai o projeto inteiro: {len(self.items)} fichas, com camadas, quadros, notas e o estilo. Quem receber pode continuar editando. A sua biblioteca pessoal não vai."
                 )
             else:
                 note.setText(
-                    f"Compartilha {counts} imagens aprovadas e os quadros visíveis da primeira prancheta, sem camadas separadas, notas ou direção de arte. Inclui nomes e categorias. Confira se os títulos podem ser compartilhados."
+                    f"Vão só {counts} artes aprovadas, como imagem pronta e com o nome delas. Sem camadas, notas nem estilo."
                 )
 
         describe(0)
         choice.currentIndexChanged.connect(describe)
-        if not form(self, "Compartilhar projeto", [("Pacote", choice), (None, note)]):
+        if not form(self, "Compartilhar projeto", [("O que vai", choice), (None, note)]):
             return
         path = save_path(
             self,
@@ -2016,14 +2176,40 @@ if __name__ == "__main__":
         )
 
     sys.excepthook = problem
+    from savepoint import atualizar
+
+    place = atualizar.home()
+    if place:
+        atualizar.tidy(place)
     main = Studio(Library())
+    mark = main.mark = atualizar.Alone(main.lib.root)
     recent = main.lib.db.execute(
         "SELECT scope FROM cards WHERE scope>0 ORDER BY id DESC LIMIT 1"
     ).fetchone()
     if recent:
         main.load(recent[0])
     main.showMaximized()
+    from savepoint.dicas import watch
     from savepoint.guia import welcome
 
-    QTimer.singleShot(300, main, lambda: welcome(main))
-    sys.exit(app.exec())
+    QTimer.singleShot(300, main, lambda: (welcome(main), watch(main)))
+    if place and (waiting := atualizar.ready(place)):
+        main.show_version("pronta", waiting["version"])
+    if place and atualizar.Settings(main.lib.root).due():
+        QTimer.singleShot(6000, main, main.look_for_version)
+    code = app.exec()
+    # Fechou no meio do download: ele recomeça na próxima vez.
+    atualizar.stop = True
+    busy = bool(getattr(main, "job", None)) and not main.job.wait(4000)
+    if place and not busy and mark.alone():
+        atualizar.apply(place)
+    mark.close()
+    if getattr(main, "restart", False):
+        from PySide6.QtCore import QProcess
+
+        QProcess.startDetached(sys.executable, [], str(place))
+    if busy:
+        import os
+
+        os._exit(code)
+    sys.exit(code)

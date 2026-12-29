@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QSize, QTimer
 from PySide6.QtGui import QPixmap, QIcon
-from savepoint.widgets import btn, line, text, combo, confirm, warn, run_job, spin, fit
+from savepoint.widgets import thumb as thumb_icon, btn, line, text, combo, confirm, warn, run_job, spin, fit
 from savepoint.biblioteca.memoria import search_key
 from savepoint.animacao.gestos import GROUPS
 from savepoint.animacao.poses import Guide, gallery, tile
@@ -69,7 +69,7 @@ class Director(QDialog):
         self.clock = QTimer(self)
         self.clock.setSingleShot(True)
         self.clock.timeout.connect(self.advance)
-        self.setWindowTitle("Direção de animação   /   " + self.lib.project(self.scope)["name"])
+        self.setWindowTitle("Planejar por texto: " + self.lib.project(self.scope)["name"])
         self.resize(1100, min(810, self.screen().availableGeometry().height() - 55))
         root = QVBoxLayout(self)
         self.tabs = QTabWidget()
@@ -81,8 +81,8 @@ class Director(QDialog):
 
         draft = QWidget()
         review = QWidget()
-        self.tabs.addTab(draft, "01   Planejar movimento")
-        self.tabs.addTab(review, "02   Pedidos e quadros")
+        self.tabs.addTab(draft, "1. Planejar")
+        self.tabs.addTab(review, "2. Pedidos e quadros")
         self.tabs.currentChanged.connect(lambda *_: self.stop())
         layout = QVBoxLayout(draft)
         self.goal = QLineEdit()
@@ -101,7 +101,7 @@ class Director(QDialog):
         layout.addLayout(middle, 1)
         left = QVBoxLayout()
         middle.addLayout(left, 4)
-        left.addWidget(text("REFERÊNCIAS APROVADAS   /   ATÉ 3", "eyebrow"))
+        left.addWidget(text("Artes aprovadas que servem de modelo, até 3", "eyebrow"))
         self.refs = QListWidget()
         self.refs.setIconSize(QSize(62, 48))
         self.refs.setMinimumHeight(90)
@@ -109,12 +109,12 @@ class Director(QDialog):
         self.cards = [
             c for c in self.lib.items(self.scope) if c["thumb"] and c["state"] == "Aprovado"
         ]
-        self.auto = QCheckBox("Sugerir pelo nome • primeira imagem define a identidade")
+        self.auto = QCheckBox("Sugerir pelo nome • a primeira imagem é o personagem")
         self.auto.setChecked(True)
         left.addWidget(self.auto)
         self.fill_refs([self.focus])
         self.refs.itemChanged.connect(lambda *_: self.auto.setChecked(False))
-        left.addWidget(text("ESTUDOS QUE IRÃO NO PEDIDO   /   EDITÁVEL", "eyebrow"))
+        left.addWidget(text("Estudos que vão no pedido", "eyebrow"))
         self.notes = QPlainTextEdit()
         self.notes.setPlaceholderText("Revise os trechos antes de aprovar.")
         left.addWidget(self.notes, 1)
@@ -138,7 +138,7 @@ class Director(QDialog):
         )
         right.addWidget(self.hint)
         right.addWidget(self.board, 1)
-        self.placeholder = text("Prévia local   •   Sem consumo de créditos", "muted", True)
+        self.placeholder = text("Escreva a ação lá em cima e clique em Montar movimento. A prévia aparece aqui e não gasta nada.", "muted", True)
         self.placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.placeholder.setStyleSheet("background:#18181b;border-radius:9px;padding:12px")
         right.addWidget(self.placeholder, 1)
@@ -160,7 +160,7 @@ class Director(QDialog):
         self.loop = QCheckBox("Fechar ciclo")
         self.info = text("Nenhum pedido enviado", "muted")
         self.info.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.accept_plan = btn("Aprovar e salvar plano →", self.save, "primary")
+        self.accept_plan = btn("Aprovar o plano", self.save, "primary")
         self.accept_plan.setEnabled(False)
         layout.addLayout(line(self.info, self.loop, self.accept_plan))
         self.mode.currentIndexChanged.connect(self.choose_keys)
@@ -182,7 +182,7 @@ class Director(QDialog):
         self.refs.blockSignals(True)
         self.refs.clear()
         for c in sorted(self.cards, key=lambda c: ids.index(c["id"]) if c["id"] in ids else 999):
-            row = QListWidgetItem(QIcon(pix(c["thumb"])), c["title"])
+            row = QListWidgetItem(thumb_icon(pix(c["thumb"])), c["title"])
             row.setData(Qt.ItemDataRole.UserRole, c["id"])
             row.setCheckState(Qt.CheckState.Checked if c["id"] in ids else Qt.CheckState.Unchecked)
             self.refs.addItem(row)
@@ -236,7 +236,7 @@ class Director(QDialog):
             f"{act} • {'Esquerda' if left else 'Direita'}   /   Arraste os pontos. Marque as fases a desenhar."
         )
         if not self.ids():
-            self.info.setText("Marque a identidade na lista de imagens aprovadas.")
+            self.info.setText("Marque o personagem na lista de imagens aprovadas.")
 
     def choose_keys(self, *args):
         if not self.data:
@@ -371,7 +371,7 @@ class Director(QDialog):
         self.plans.currentIndexChanged.connect(self.refresh)
         l.addLayout(
             line(
-                text("PLANO LOCAL", "eyebrow"),
+                text("Plano", "eyebrow"),
                 self.plans,
                 btn("Atualizar", lambda: self.plans_reload(self.plans.currentData())),
                 btn("Excluir plano", self.drop),
@@ -408,7 +408,7 @@ class Director(QDialog):
                 btn("Aprovar quadro", lambda: self.decide("Aprovado"), "primary"),
             )
         )
-        self.provider = combo(["Agente MCP • copiar instrução", "OpenAI • API de imagens"])
+        self.provider = combo(["Mandar para a sua IA", "API da OpenAI • cobrada por imagem"])
         self.send = btn("Criar pedidos", self.issue, "primary")
         self.provider.currentIndexChanged.connect(
             lambda i: self.send.setText("Gerar pela API" if i else "Criar pedidos")
@@ -471,7 +471,7 @@ class Director(QDialog):
         for r in self.rows:
             phase = r["phase"]
             pose = self.record["poses"][phase]
-            state = r["state"] or ("No MCP" if r["request"] else "A gerar")
+            state = r["state"] or ("Pedido" if r["request"] else "A gerar")
             if state in ("Recusado", "A gerar"):
                 pending += 1
             pm = pix(r["thumb"]) if r["thumb"] else picture(pose, 200)
@@ -481,7 +481,7 @@ class Director(QDialog):
             bool(self.rows) and all(r["state"] == "Aprovado" for r in self.rows)
         )
         self.state.setText(
-            f"{pending} para gerar   •   {sum(bool(r['request']) for r in self.rows)} no MCP   •   {sum(r['state'] == 'Aprovado' for r in self.rows)} aprovados de {len(self.rows)}. O MCP aguarda a instrução no agente."
+            f"{pending} para gerar   •   {sum(bool(r['request']) for r in self.rows)} esperando a IA   •   {sum(r['state'] == 'Aprovado' for r in self.rows)} aprovados de {len(self.rows)}."
         )
         self.frames.setCurrentRow(min(i, len(self.rows) - 1))
 
@@ -569,7 +569,7 @@ class Director(QDialog):
             state == "Aprovado"
             and shared(self.lib, self.scope)
             and not confirm(
-                self, "Aprovar imagem", "Agentes vinculados poderão consultar esta ficha. Aprovar?"
+                self, "Aprovar imagem", "As IAs que você ligou vão poder ver esta ficha. Aprovar?"
             )
         ):
             return
@@ -601,7 +601,7 @@ class Director(QDialog):
             if confirm(
                 self,
                 "Animação local • em revisão",
-                f"Ficha {card} • divergência indica diferenças entre as duas estimativas, não uma nota de qualidade. Confira os apoios e áreas ocultas.\n{report}\nAbrir no ateliê?",
+                f"Ficha {card} • a porcentagem mostra onde o cálculo ficou em dúvida, não é nota. Confira os pés e o que estava escondido.\n{report}\nAbrir no ateliê?",
             ):
                 self.video = self.lib.piece(card)
                 self.accept()
@@ -633,9 +633,9 @@ class Director(QDialog):
         if not self.provider.currentIndex():
             if not confirm(
                 self,
-                "Disponibilizar pedidos por MCP?",
+                "Mandar os pedidos?",
                 detail
-                + "\nAgentes vinculados podem consultar a direção, fichas aprovadas e pedidos. O projeto será vinculado.",
+                + "\nAs IAs que você ligou poderão ler o estilo, as fichas aprovadas e os pedidos deste projeto.",
             ):
                 return
             if not shared(self.lib, self.scope):

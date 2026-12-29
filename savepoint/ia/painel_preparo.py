@@ -157,7 +157,7 @@ class Review(QDialog):
             pane.addWidget(v, 1)
             views.addLayout(pane, 3)
         right = QVBoxLayout()
-        right.addWidget(text("03   /   REGIÕES", "eyebrow"))
+        right.addWidget(text("Regiões", "eyebrow"))
         self.parts = QListWidget()
         self.parts.setMaximumWidth(238)
         self.parts.currentRowChanged.connect(self.highlight)

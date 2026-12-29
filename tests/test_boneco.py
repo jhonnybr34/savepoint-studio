@@ -333,6 +333,14 @@ class Screens(unittest.TestCase):
             c.refs.item(n).setCheckState(Qt.CheckState.Checked)
         self.assertEqual(len(c.selected()), 3)
 
+    def test_light_shadow_behind(self):
+        from savepoint.ia import direcao
+
+        said = direcao.sheet_order(6, "Correr", 3)
+        said += "\n".join(boneco.describe(boneco.sample("Jog_Fwd_Loop", 6)[0], boneco.Camera(yaw=90)))
+        self.assertIn("MESMA cor", said)
+        self.assertNotIn("mais escur", said)
+
     def test_uneven_sheet(self):
         from savepoint.atelie.folha import cells
 

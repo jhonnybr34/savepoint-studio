@@ -205,7 +205,7 @@ class SnapDialog(QDialog):
         lay.setContentsMargins(18, 16, 18, 16)
         lay.addWidget(
             text(
-                "Deixa a arte do GPT com pixels do mesmo tamanho e poucas cores.",
+                "Deixa a arte da IA com pixels do mesmo tamanho e poucas cores.",
                 "muted",
                 True,
             )

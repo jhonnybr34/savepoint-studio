@@ -246,7 +246,7 @@ class Motion(unittest.TestCase):
             d.plan()
             self.assertEqual(d.ids(), [self.a, self.b])
             d.save()
-            d.provider.setCurrentIndex(1)
+            d.provider.setCurrentIndex(d.provider.findData("api"))
             d.issue()
             self.assertEqual(gen.call_count, 4)
             for i in range(4):

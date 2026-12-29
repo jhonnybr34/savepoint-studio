@@ -343,7 +343,20 @@ class LettersDialog(QDialog):
             self.note.setText("Dica: jogos antigos usavam só dois quadros para andar. Apague os que não ajudam.")
 
     def paste(self):
-        self.load_text(QApplication.clipboard().text())
+        said = QApplication.clipboard().text()
+        if self.scope > 0 and '"' in said:
+            from savepoint.ia import outra
+
+            code = outra.match(self, self.lib, self.scope, True)
+            if code is None:
+                return
+            if code:
+                try:
+                    self.key = outra.bring(self.lib, code, letters=said)
+                except ValueError as e:
+                    return warn(self, e)
+                return self.accept()
+        self.load_text(said)
 
     def load_text(self, value):
         try:

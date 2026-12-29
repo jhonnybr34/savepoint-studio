@@ -76,7 +76,7 @@ def review(editor):
         from savepoint.biblioteca.memoria import field
 
         if scope <= 0:
-            return warn(d, "Salve a animação em um projeto para pedir correções por MCP.")
+            return warn(d, "Salve a animação em um projeto para pedir correções.")
         defect = note.toPlainText().strip()
         if not defect or len(defect) > 3000:
             return warn(d, "Descreva o ajuste em até 3.000 caracteres.")
@@ -86,15 +86,15 @@ def review(editor):
         if not shared(lib, scope):
             if not confirm(
                 d,
-                "Vincular projeto ao MCP?",
-                "Os agentes vinculados poderão consultar a direção do projeto, fichas aprovadas e pedidos.",
+                "Liberar este projeto para a sua IA?",
+                "As IAs que você ligou poderão ler o estilo, as fichas aprovadas e os pedidos deste projeto.",
             ):
                 return
             grant(lib, scope, True)
         if not confirm(
             d,
             "Criar pedido",
-            "Salvar uma cópia do quadro em revisão e compartilhar o par de imagens e o texto nos agentes vinculados até entrega ou cancelamento?",
+            "O Studio guarda uma cópia do quadro e manda as duas imagens com o texto. O pedido fica aberto até a IA entregar ou você cancelar.",
         ):
             return
         key = lib.add(
@@ -115,7 +115,7 @@ def review(editor):
             btn("Fechar", d.reject),
             None,
             btn("Usar imagem da direita", replace),
-            btn("Pedir correção por MCP", request, "primary"),
+            btn("Pedir correção", request, "primary"),
         )
     )
     d.exec()

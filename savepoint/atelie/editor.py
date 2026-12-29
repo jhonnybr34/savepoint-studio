@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QApplication,
 )
-from savepoint.integracoes import affinity
+from savepoint.integracoes.externo import open_copy
 
 from savepoint.atelie.arte import (
     Piece,
@@ -643,7 +643,7 @@ class Editor(Bench, QDialog):
             ("Animação GIF", partial(self.animate, "GIF")),
             ("Animação APNG", partial(self.animate, "PNG")),
             ("Aseprite com camadas", self.ase),
-            ("Enviar quadro para o Affinity", self.send_affinity),
+            ("Abrir em outro programa…", lambda: open_copy(self)),
         ]:
             self.export_menu.addAction(name, fun)
         self.canvas = Canvas(self)
@@ -1307,26 +1307,6 @@ class Editor(Bench, QDialog):
         if path:
             path.write_bytes(self.doc.ase())
             self.notify("Arquivo editável do Aseprite exportado.")
-
-    def send_affinity(self):
-        self.stop()
-        layers = [
-            (n, self.doc.rendered_layer(self.index, i))
-            for i, n in enumerate(self.doc.names)
-            if self.doc.visible[i]
-        ]
-        if not layers:
-            return warn(self, "Ative pelo menos uma camada.")
-        run_job(
-            self,
-            "Enviando as camadas visíveis a um documento novo…",
-            lambda: affinity.send(layers, self.doc.size),
-        )
-        QMessageBox.information(
-            self,
-            "Documento criado",
-            "Confira o quadro no Affinity e salve o novo documento com Ctrl+S.",
-        )
 
     def repair(self):
         if not self.writable():

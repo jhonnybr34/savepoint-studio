@@ -680,7 +680,8 @@ def sheet_order(count, name, cols, steps=()):
         "- Tamanho da cabeça, grossura da perna e altura da bota saem da arte do personagem, iguais em todos os quadros.\n"
         "- Enfeite da roupa gira junto com o corpo. O que está na frente da coxa fica na parte de cima quando a perna levanta, "
         "aparece uma vez só e em todos os quadros em que aquele lado está à vista.\n"
-        "- A perna e o braço de longe passam por trás do corpo e ficam um tom mais escuros, com os mesmos detalhes.\n"
+        "- A perna e o braço de longe passam por trás do corpo, com os mesmos detalhes e a MESMA cor dos de perto. "
+        "Só uma sombra leve e curta onde o corpo ou a roupa cobre, igual em todos os quadros. Não escureça o membro inteiro.\n"
         "- Dois braços e duas pernas em todos os quadros. Se a guia esconde um braço atrás do corpo, deixe a mão "
         "ou a manga aparecer.\n"
         "- Todas as células têm o mesmo tamanho, a mesma escala e a mesma linha do chão. O personagem ocupa quase "
@@ -831,10 +832,10 @@ def request_image(lib, req, key):
 
 
 def enqueue(lib, scope, title, prompt, ids, once=(), sheet=None, letters=None, member=None, piece=None):
-    """Guarda o pedido. letters é o aplicativo que escreve a pixel art em letras: claude ou codex."""
+    """Guarda o pedido. letters diz quem escreve a pixel art em letras: claude, codex, outra ou chat."""
     lib.project(scope)
     if not shared(lib, scope):
-        raise ValueError("Vincule o projeto ao MCP antes de criar um pedido.")
+        raise ValueError("Libere o projeto em Agentes e pedidos antes de criar um pedido.")
     for key in ids:
         if key in once:
             if not lib.db.execute(
@@ -1025,7 +1026,11 @@ def handed(lib, code):
         )
     if not 0 < p.stat().st_size <= MAX_IMAGE:
         raise ValueError("O limite de entrega é 32 MB.")
-    return p.read_bytes()
+    from savepoint.atelie import remendo
+    from savepoint.ia.outra import unkey
+
+    raw = p.read_bytes()
+    return raw if remendo.waiting(lib, code) else unkey(raw)
 
 
 def deliver(lib, code, raw=None):

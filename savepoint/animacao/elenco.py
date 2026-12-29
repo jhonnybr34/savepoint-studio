@@ -1,6 +1,7 @@
 """Página do personagem: poses e direções juntas, o que falta e a exportação para o jogo."""
 
 import json
+import re
 import unicodedata
 from functools import partial
 
@@ -52,6 +53,34 @@ def best(members):
             continue
         if spot not in out or (m["state"] == "Aprovado" and out[spot]["state"] != "Aprovado"):
             out[spot] = m
+    return out
+
+
+def folders(lib, scope, items):
+    """{personagem: fichas dele}, na ordem ação, direção e mais nova.
+
+    Entra o que foi posto no personagem e a arte cujo título começa com o nome dele, como "Nome • correr".
+    Ficha da categoria Personagem já abre a pasta dela.
+    """
+    first = lambda i: re.split(r" [•·] ", i["title"])[0].strip()
+    own = {m["card"]: m for m in lib.members(scope)}
+    names = {}
+    for m in own.values():
+        names.setdefault(m["name"].casefold(), m["name"])
+    for i in items:
+        if i["category"] == "Personagem" and i["thumb"] and i["id"] not in own and first(i):
+            names.setdefault(first(i).casefold(), first(i))
+    out = {n: [] for n in sorted(names.values(), key=str.casefold)}
+    for i in items:
+        name = own[i["id"]]["name"] if i["id"] in own else first(i)
+        if i["thumb"] and name.casefold() in names:
+            out[names[name.casefold()]].append(i)
+    place = lambda row, v: row.index(v) if v in row else len(row)
+    for cards in out.values():
+        cards.sort(key=lambda i: (
+            (place(ACTIONS, own[i["id"]]["action"]), place(FACINGS, own[i["id"]]["facing"]), -i["id"])
+            if i["id"] in own else (99, 0, -i["id"])
+        ))
     return out
 
 
@@ -215,6 +244,9 @@ class Cast(QDialog):
         self.play = btn("Testar no jogo", self.trial, "", "Anda com ele numa prévia do seu jogo")
         lay.addLayout(line(self.more, btn("Ficha do jogo", self.game), None, btn("Fechar", self.reject), self.play, self.ready))
         self.names = sorted({m["name"] for m in self.lib.members(self.scope)}, key=str.casefold)
+        if name and name not in self.names:
+            # Pasta aberta só pelo título: o personagem começa vazio e o artista põe as fichas.
+            self.names.append(name)
         self.who.addItems(self.names)
         if name in self.names:
             self.who.setCurrentText(name)

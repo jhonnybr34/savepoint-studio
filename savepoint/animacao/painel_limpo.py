@@ -1,15 +1,16 @@
 """Tela de Passar a limpo: rascunho, quadro novo e arte aprovada lado a lado."""
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QPixmap
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QCheckBox, QDialog, QListWidgetItem, QVBoxLayout
 
 from savepoint.animacao import limpo
 from savepoint.animacao.poses import gallery
-from savepoint.atelie.arte import blank, decode
+from savepoint.atelie.arte import decode
 from savepoint.ia.direcao import other
+from savepoint.icones import pixmap
 from savepoint.previa import Canvas, MotionView
-from savepoint.widgets import btn, combo, confirm, line, qimage, spin, text, warn
+from savepoint.widgets import btn, combo, confirm, line, qimage, spin, text, thumb, warn
 
 
 def picture(im):
@@ -33,7 +34,7 @@ class CleanDialog(QDialog):
         self.hero.setToolTip("Dela saem rosto, cores, traço e detalhe")
         self.hero.currentIndexChanged.connect(lambda _: self.show_slot())
         self.views, columns = [], line()
-        for title in ("Rascunho • só a pose", "Quadro novo", "Arte aprovada • acabamento"):
+        for title in ("Rascunho: só a pose", "Quadro novo", "Arte aprovada: o acabamento"):
             view, tag, col = Canvas(), text(title, "eyebrow"), QVBoxLayout()
             col.addWidget(tag)
             col.addWidget(view, 1)
@@ -43,7 +44,7 @@ class CleanDialog(QDialog):
         self.strip.setFixedHeight(150)
         self.strip.currentRowChanged.connect(lambda _: self.show_slot())
         self.status = text("", "muted", True)
-        self.one = btn("Pedir este quadro ao GPT", lambda: self.ask([self.slot]), "primary")
+        self.one = btn("Pedir este quadro", lambda: self.ask([self.slot]), "primary")
         self.rest = btn("Pedir os outros quadros", self.ask_rest)
         self.floor = QCheckBox("Pés na mesma linha")
         self.floor.setChecked(self.action in limpo.FIRM)
@@ -68,7 +69,7 @@ class CleanDialog(QDialog):
         lay.setContentsMargins(18, 14, 18, 14)
         lay.addWidget(
             text(
-                "A folha do GPT vira rascunho da pose. Cada quadro é desenhado de novo sozinho, em tamanho cheio, com o "
+                "A folha pronta vira rascunho da pose. Cada quadro é desenhado de novo sozinho, em tamanho cheio, com o "
                 "acabamento da arte aprovada. Comece por um, aprove e só depois peça os outros.",
                 "muted", True,
             )
@@ -105,9 +106,7 @@ class CleanDialog(QDialog):
             entry.setToolTip(limpo.slot_name(slot, len(self.images)))
             entry.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             im = self.fresh(slot) or (None if slot % 2 else self.images[slot // 2])
-            small = im.copy() if im is not None else blank((184, 184))
-            small.thumbnail((184, 184))
-            entry.setIcon(QIcon(picture(small)))
+            entry.setIcon(thumb(picture(im.crop(limpo.box(im) or (0, 0, *im.size))) if im is not None else pixmap("mais", "#6d7077", 24), 184))
             self.strip.addItem(entry)
         self.strip.setCurrentRow(row)
         self.strip.blockSignals(False)
@@ -125,7 +124,7 @@ class CleanDialog(QDialog):
         new = self.fresh(slot)
         hero = self.options[self.hero.currentIndex()] if self.options else None
         approved = decode(self.lib.original(hero["id"])) if hero else None
-        for view, im in zip(self.views, (limpo.pose_image(pair), new, approved)):
+        for view, im in zip(self.views, (limpo.pose_image(pair, False), new, approved)):
             view.set_image(picture(im.crop(limpo.box(im) or (0, 0, *im.size))) if im is not None else QPixmap())
         have = self.ready.get(slot, {})
         tall = lambda im: (lambda b: b[3] - b[1] if b else 0)(limpo.box(im))
@@ -141,7 +140,7 @@ class CleanDialog(QDialog):
             note += " Desenho do meio: deixa o movimento mais suave. Peça depois dos quadros principais."
         self.status.setText(note)
         self.one.setEnabled(bool(hero) and not have.get("waiting"))
-        self.one.setText("Pedir de novo ao GPT" if have.get("card") else "Pedir este desenho ao GPT" if slot % 2 else "Pedir este quadro ao GPT")
+        self.one.setText("Pedir de novo" if have.get("card") else "Pedir este desenho" if slot % 2 else "Pedir este quadro")
         good = any(v["state"] == "Aprovado" for v in self.ready.values())
         self.rest.setEnabled(bool(hero) and good and bool(self.missing()))
         self.rest.setToolTip("" if good else "Aprove um quadro primeiro. Ele vira modelo dos outros.")
@@ -162,10 +161,10 @@ class CleanDialog(QDialog):
         from savepoint.ia.direcao import grant, shared
 
         linked = shared(self.lib, self.scope)
-        details = f"São {len(slots)} pedido(s), uma imagem cada. O GPT recebe a arte aprovada e o rascunho da pose."
+        details = f"São {len(slots)} pedido(s), uma imagem cada. A IA recebe a arte aprovada e o rascunho da pose."
         if not linked:
-            details += "\n\nEste projeto passa a ficar disponível aos agentes conectados. Você pode desligar em Agentes e pedidos."
-        if not confirm(self, "Mandar ao GPT?", details):
+            details += "\n\nEste projeto passa a ficar disponível às IAs que você ligou. Você pode desligar em Agentes e pedidos."
+        if not confirm(self, "Mandar o pedido?", details):
             return
         if not linked:
             grant(self.lib, self.scope, True)

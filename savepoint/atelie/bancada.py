@@ -393,7 +393,7 @@ class Bench(Workspace):
         middle.addWidget(self.panel)
         side = QVBoxLayout(host)
         side.setContentsMargins(10, 10, 10, 10)
-        side.addWidget(text("COR   /   PALETAS", "eyebrow"))
+        side.addWidget(text("Cor e paletas", "eyebrow"))
         self.surface = ColorSurface(self)
         side.addWidget(self.surface)
         self.side = side
@@ -409,7 +409,7 @@ class Bench(Workspace):
         self.tools_rail = rail
 
     def finish_ui(self, main):
-        self.side.addWidget(text("CAMADAS", "eyebrow"))
+        self.side.addWidget(text("Camadas", "eyebrow"))
         self.stack = QListWidget()
         self.stack.setMinimumHeight(105)
         self.stack.setIconSize(QSize(36, 36))
@@ -431,7 +431,7 @@ class Bench(Workspace):
                 iconbtn("Excluir", self.drop_layer, "Excluir camada", 28),
             )
         )
-        self.side.addWidget(text("RECORTE E REPARO", "eyebrow"))
+        self.side.addWidget(text("Recorte e reparo", "eyebrow"))
         self.side.addWidget(
             btn(
                 "Remover fundo por cor…",
@@ -530,8 +530,8 @@ class Bench(Workspace):
         self.export_menu.setTitle("Exportar prancheta atual")
         m.addMenu(self.export_menu)
         from savepoint.integracoes.externo import open_copy,bring_back
-        add(m,"Abrir cópia em editor externo…",lambda:open_copy(self))
-        add(m,"Trazer cópia como camada…",lambda:bring_back(self))
+        add(m,"Abrir em outro programa…",lambda:open_copy(self))
+        add(m,"Trazer de volta como camada…",lambda:bring_back(self))
         add(m, "Voltar à biblioteca", self.reject, "Ctrl+W")
         m = bar.addMenu("Editar")
         add(m, "Desfazer", self.undo, "Ctrl+Z")

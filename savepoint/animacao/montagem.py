@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QCheckBox,
 )
-from savepoint.widgets import btn, text, line, spin, combo, qimage, warn, run_job, confirm
+from savepoint.widgets import Empty, btn, text, line, spin, combo, qimage, warn, run_job, confirm
 from savepoint.animacao.video import scan, assemble, recipe, load_recipe
 
 
@@ -37,7 +37,7 @@ def strip(size):
 class Montage(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Animar   /   Montagem de vídeo")
+        self.setWindowTitle("Montar a partir de vídeo")
         self.resize(1160, 780)
         self.clips = []
         self.seq = []
@@ -50,7 +50,7 @@ class Montage(QDialog):
         self.source = combo([])
         self.source.setMinimumWidth(146)
         self.source.setMaximumWidth(200)
-        self.info = text("Abra um MP4 local.")
+        self.info = text("")
         self.bg = combo(["Manter fundo", "Remover verde", "Remover azul"])
         self.bg.currentIndexChanged.connect(self.change_bg)
         layout.addLayout(
@@ -60,15 +60,16 @@ class Montage(QDialog):
         layout.addLayout(top, 3)
         l = QVBoxLayout()
         top.addLayout(l, 3)
-        self.mark = QCheckBox("Destacar pouca mudança • ≈")
+        self.mark = QCheckBox("Marcar com ≈ os quadros quase iguais")
         self.mark.setChecked(True)
         self.mark.toggled.connect(self.show_source)
-        l.addLayout(line(text("01   /   VÍDEO ORIGINAL", "eyebrow"), None, self.mark))
+        l.addLayout(line(text("Quadros do vídeo", "eyebrow"), None, self.mark))
         self.raw = strip(QSize(112, 70))
         self.raw.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.raw.itemDoubleClicked.connect(lambda it: self.append_rows([self.raw.row(it)]))
         self.raw.currentRowChanged.connect(self.view_raw)
         l.addWidget(self.raw)
+        Empty(self.raw, "Clique em + Vídeo e escolha um arquivo do seu computador. Os quadros dele aparecem aqui.")
         l.addLayout(
             line(
                 btn("Adicionar selecionados ↓", self.append_selected),
@@ -79,7 +80,7 @@ class Montage(QDialog):
         )
         r = QVBoxLayout()
         top.addLayout(r, 2)
-        self.caption = text("PRÉVIA", "eyebrow")
+        self.caption = text("Prévia", "eyebrow")
         r.addWidget(self.caption)
         self.screen = text("Selecione um quadro")
         self.screen.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -118,9 +119,10 @@ class Montage(QDialog):
         self.timeline.currentRowChanged.connect(self.selected)
         self.timeline.setMinimumHeight(112)
         layout.addWidget(self.timeline, 2)
+        Empty(self.timeline, "Sua sequência fica aqui. Dê dois cliques num quadro do vídeo para colocar.")
         layout.addLayout(
             line(
-                btn("Ler seleção JSON", self.read),
+                btn("Abrir seleção salva", self.read),
                 btn("Salvar seleção", self.save),
                 btn("Exportar PNGs", self.export_png),
                 None,
@@ -248,7 +250,7 @@ class Montage(QDialog):
 
     def update_total(self):
         self.total.setText(
-            f"02   /   {len(self.seq)} QUADROS    ·    {sum(x[2] for x in self.seq) / 1000:.2f} s"
+            f"Sua sequência: {len(self.seq)} quadros, {sum(x[2] for x in self.seq) / 1000:.2f} s"
         )
 
     def refresh(self, i=0):

@@ -35,7 +35,7 @@ def request_data(fields, images, mask=None):
 
 def generate(prompt, token, model, images=(), mask=None, size="auto", transparent=False):
     if not token.strip():
-        raise ValueError("Chave da API não informada. Use a ponte com o Codex ou o Affinity.")
+        raise ValueError("Chave da API não informada. Escolha outra opção em Quem vai fazer.")
     if not model.strip():
         raise ValueError("Informe o modelo de imagem.")
     fields = {"model": model.strip(), "prompt": prompt, "size": size, "n": 1, "output_format": "png"}

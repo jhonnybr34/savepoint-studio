@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLineEdit, QScrollArea, QVBoxLayout, QWidget
 
 from savepoint.atelie import remendo
+from savepoint.ia import outra
 from savepoint.previa import Canvas
 from savepoint.widgets import btn, combo, confirm, line, qimage, text, warn
 
@@ -106,6 +107,7 @@ class ErrorsDialog(QDialog):
             w.setVisible(len(self.images) > 1)
 
         side = QWidget()
+        side.setObjectName("clear")
         side.setFixedWidth(330)
         lay = QVBoxLayout(side)
         lay.setContentsMargins(8, 0, 0, 0)
@@ -113,6 +115,7 @@ class ErrorsDialog(QDialog):
         self.empty = text("Nada marcado ainda. Arraste o mouse em volta do primeiro erro.", "muted", True)
         lay.addWidget(self.empty)
         host = QWidget()
+        host.setObjectName("clear")
         self.rows = QVBoxLayout(host)
         self.rows.setContentsMargins(0, 0, 0, 0)
         self.rows.addStretch(1)
@@ -126,8 +129,14 @@ class ErrorsDialog(QDialog):
         self.hero.setToolTip("A arte aprovada mostra à IA como o detalhe deve ser")
         lay.addWidget(text("Seguir a arte aprovada"))
         lay.addWidget(self.hero)
-        self.who = combo(["GPT • redesenha o pedaço", "Claude • conserta nos pixels"])
-        self.who.setToolTip("Claude serve para copiar, apagar e emendar detalhe pequeno. GPT serve para desenhar o que falta.")
+        self.who = combo([])
+        for app, name in {
+            "codex": "GPT • redesenha o pedaço", "claude": "Claude • conserta nos pixels",
+            "outra": "Outra IA • automático, já ligada ao Studio", "chat": "Outra IA • manual, copiar e trazer",
+        }.items():
+            self.who.addItem(name, app)
+        self.who.setCurrentIndex(max(0, self.who.findData(outra.choice(self.lib, "imagem"))))
+        self.who.setToolTip("IA de imagem desenha o que falta. IA de código, como o Claude, copia, apaga e emenda detalhe pequeno.")
         lay.addWidget(text("Quem corrige"))
         lay.addWidget(self.who)
         lay.addWidget(text("Só o miolo dos círculos muda. A arte de agora continua guardada e a corrigida chega em Para revisar.", "muted", True))
@@ -192,13 +201,13 @@ class ErrorsDialog(QDialog):
             lost["field"].setFocus()
             return warn(self, "Escreva o que está errado em cada marca.")
         if not shared(self.lib, self.scope):
-            if not confirm(self, "Vincular projeto ao MCP?", "As IAs conectadas poderão ler este projeto: direção, fichas aprovadas e pedidos."):
+            if not confirm(self, "Liberar este projeto para a sua IA?", "As IAs conectadas poderão ler este projeto: direção, fichas aprovadas e pedidos."):
                 return
             grant(self.lib, self.scope, True)
         n = self.hero.currentIndex()
         marks = [dict(frame=m["frame"], box=m["box"], note=m["field"].text()) for m in self.marks]
         self.code = remendo.ask(self.lib, self.scope, self.item, marks, self.heroes[n] if n < len(self.heroes) else None)
-        hand_over(self, self.lib, [self.code], "claude" if self.who.currentIndex() else "codex")
+        hand_over(self, self.lib, [self.code], self.who.currentData())
         self.accept()
 
     def reject(self):

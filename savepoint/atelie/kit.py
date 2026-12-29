@@ -62,7 +62,7 @@ STYLES = {
     "Fofo": "Cantos bem redondos, cores pastel claras e contorno grosso.",
     "Simples": "Formas chapadas, duas ou três cores e contorno fino, sem textura.",
 }
-WAYS = {"letras": "Pixel art por letras", "gpt": "Pintada pelo GPT"}
+WAYS = {"letras": "Pixel art por letras", "gpt": "Arte pintada"}
 
 
 def known():

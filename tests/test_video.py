@@ -149,7 +149,7 @@ class Animation(unittest.TestCase):
         w.load(self.id, k)
         w.show()
         self.assertEqual(w.section(), "Referências")
-        w.sections.setCurrentIndex(2)
+        w.go("Em criação")
         app.processEvents()
         self.assertEqual(w.visible_cards[0]["title"], "fila")
         d = Montage(w)

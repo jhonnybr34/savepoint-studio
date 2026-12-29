@@ -3,6 +3,10 @@
 import base64
 import json
 import sys
+
+from PIL import Image
+
+from savepoint.versao import VERSION
 from savepoint.ia.direcao import approved_card, deliver_grid, request_image, request_letters, request_info, request_sheet, sheet_image, deliver, handed, intake, rank_cards, shared
 from savepoint.biblioteca.memoria import Library
 
@@ -119,8 +123,9 @@ PAINT = [
     "Se não veio nenhuma, crie do zero. Não abra outras fichas, arquivos nem conversas.",
     "Crie a imagem com o gerador visual, na maior resolução disponível. Não desenhe com código.",
     "Compare com o briefing: número de quadros, qual perna está à frente em cada um, dois braços, cores, cabelo, roupa "
-    "e nenhum objeto a mais.",
-    "Salve em PNG, sem reduzir, exatamente em entrega_png.",
+    "e nenhum objeto a mais. A perna e o braço de trás têm a mesma cor dos da frente, só com uma sombra leve.",
+    "Salve em PNG, sem reduzir, exatamente em entrega_png. Se o seu gerador não faz transparência de verdade, peça fundo liso "
+    "magenta #FF00FF, nunca xadrez: o Studio tira.",
     "Chame entregar_arte. Ela devolve a sua arte ampliada, ao lado do personagem aprovado. Olhe quadro por quadro: cada "
     "enfeite da roupa aparece em todos, uma vez só, no mesmo lado do corpo? Na coxa levantada, o que é da frente fica em cima.",
     "Se achou erro, corrija uma vez editando essa mesma imagem, salve no mesmo caminho e chame de novo com conferido igual a sim. "
@@ -313,7 +318,8 @@ def invoke(lib, name, args):
         say = dict(
             situacao="Falta conferir. A ficha ainda não foi criada.",
             confira="Olhe as imagens de perto. O último desenho de cada folha é o personagem aprovado, quando houver. "
-            "Procure enfeite que falta, sobra ou aparece duplicado, dedo ou braço errado e cor trocada.",
+            "Procure enfeite que falta, sobra ou aparece duplicado, dedo ou braço errado, cor trocada e perna ou braço de trás "
+            "escurecido por inteiro.",
             depois="Se achou erro, corrija uma vez, salve no mesmo caminho e chame entregar_arte com conferido igual a sim. "
             "Se está certo, só chame de novo com conferido igual a sim.",
         )
@@ -330,13 +336,16 @@ def handle(lib, msg):
     method = msg.get("method")
     params = msg.get("params") or {}
     if method == "initialize":
+        from savepoint.ia import outra
+
+        outra.met(lib, (params.get("clientInfo") or {}).get("name"))
         version = params.get("protocolVersion")
         if version not in ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]:
             version = "2025-11-25"
         response["result"] = dict(
             protocolVersion=version,
             capabilities={"tools": {}},
-            serverInfo={"name": "save-point-studio", "version": "1.0.0"},
+            serverInfo={"name": "save-point-studio", "version": VERSION},
         )
     elif method == "ping":
         response["result"] = {}
@@ -352,7 +361,19 @@ def handle(lib, msg):
     return response
 
 
+def warm():
+    """Carrega tudo no começo. Se o Studio se atualizar com a ponte aberta, ela continua com o código que já tem."""
+    # Importações escritas uma a uma: o compilador só leva para o executável o que enxerga aqui.
+    from savepoint.animacao import limpo  # noqa: F401
+    from savepoint.atelie import conferencia, letras, partes, remendo  # noqa: F401
+    from savepoint.biblioteca import importar_estudos  # noqa: F401
+    from savepoint.ia import outra, preparo  # noqa: F401
+
+    Image.init()
+
+
 def main():
+    warm()
     lib = Library()
     for raw in sys.stdin.buffer:
         try:

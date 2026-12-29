@@ -3738,7 +3738,7 @@
       },
       {
         "titulo": "Andar em letras sem tremer",
-        "texto": "Desenhe cada quadro das pernas. Cabeça e rosto se repetem letra por letra e só sobem ou descem 1 px. Seis quadros bastam: contato, descida e passagem, depois o mesmo com a outra perna. Descida é o ponto baixo e passagem o alto. Perna de trás um tom mais escura, comprimento igual em todos os quadros e pé de apoio na linha do chão. Braço contrário à perna. Barra da roupa, cabelo e cachecol atrasam um quadro.",
+        "texto": "Desenhe cada quadro das pernas. Cabeça e rosto se repetem letra por letra e só sobem ou descem 1 px. Seis quadros bastam: contato, descida e passagem, depois o mesmo com a outra perna. Descida é o ponto baixo e passagem o alto. Perna de trás na mesma cor, com sombra leve só perto do quadril, comprimento igual em todos os quadros e pé de apoio na linha do chão. Braço contrário à perna. Barra da roupa, cabelo e cachecol atrasam um quadro.",
         "fontes": [
           [
             "Pixelblog 50",
@@ -4264,7 +4264,7 @@
     "topicos": [
       {
         "titulo": "Caminhada lateral",
-        "texto": "Oito quadros de 100 a 120 ms: contato, descida, passagem, subida, e a outra perna. Perna de apoio quase reta e só a que passa dobra, até uns 120 graus. O pé de apoio recua a mesma distância por quadro, senão patina. O corpo fica mais baixo logo depois do contato. Peito e quadril giram ao contrário, e o braço é contrário à perna do mesmo lado. A perna de longe é mais escura.",
+        "texto": "Oito quadros de 100 a 120 ms: contato, descida, passagem, subida, e a outra perna. Perna de apoio quase reta e só a que passa dobra, até uns 120 graus. O pé de apoio recua a mesma distância por quadro, senão patina. O corpo fica mais baixo logo depois do contato. Peito e quadril giram ao contrário, e o braço é contrário à perna do mesmo lado. A perna de longe tem a mesma cor, com sombra leve só onde o corpo cobre.",
         "fontes": [
           [
             "Pixelblog 50",

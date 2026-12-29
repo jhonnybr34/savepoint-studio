@@ -196,6 +196,9 @@ class Guide(Base):
         title = lambda: g.bubble.title.text()
         self.assertTrue(g.shade.testAttribute(studio.Qt.WidgetAttribute.WA_TransparentForMouseEvents))
         g.next()
+        self.assertEqual(title(), "Primeiro, ligue a sua IA")
+        # Pular a ligação pula também as janelas dela.
+        g.next()
         self.assertEqual(title(), "Crie um projeto")
         form = studio.Form(w, "Novo projeto", {}, True)
         form.setModal(True)
@@ -212,8 +215,10 @@ class Guide(Base):
         form.accept = form.reject
         form.accept()
         g.tick()
-        self.assertEqual(title(), "Ligue a sua IA")
+        self.assertEqual(title(), "É isso")
         g.next()
+        self.assertIsNone(w.guide)
+        g = guia.start(w, "Pedir uma arte")
         self.assertEqual(title(), "Peça uma arte")
         ask = Creation(w, w.scope)
         ask.setModal(True)
@@ -240,7 +245,7 @@ class Guide(Base):
             self.assertIsNotNone(g.shade.spot, title())
             self.assertFalse(box.intersects(g.shade.spot), title())
             g.next()
-        self.assertEqual(guia.seen(self.lib), {"Primeiros passos"})
+        self.assertEqual(guia.seen(self.lib), {"Primeiros passos", "Pedir uma arte"})
         w.hide()
 
     def test_one_tour_for_each_topic(self):

@@ -648,7 +648,7 @@ def from_aseprite(file):
     )
     exe = next((x for x in candidates if x and Path(x).is_file()), None)
     if not exe:
-        raise ValueError("Aseprite não encontrado. Defina ASEPRITE com o caminho do executável.")
+        raise ValueError("Ler este arquivo exige o Aseprite instalado. Sem ele, exporte os quadros em PNG ou GIF e abra aqui.")
     path = Path(file).resolve(strict=True)
     if path.suffix.lower() not in (".ase", ".aseprite"):
         raise ValueError("Escolha um documento Aseprite.")

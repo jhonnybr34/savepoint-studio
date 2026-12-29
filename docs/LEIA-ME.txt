@@ -4,24 +4,29 @@ O CAMINHO MAIS CURTO • 1.0.0
 
 1. Adicionar → Imagens: traga a arte do personagem e aprove.
 2. Selecione a arte e clique em Animar no boneco 3D. Escolha a ação, o ângulo e 4 ou 6 desenhos.
-3. Pedir ao GPT → Mandar ao GPT. O Codex abre uma conversa nova com o pedido escrito. Aperte Enter lá.
+3. Pedir a animação → escolha a IA em Quem vai fazer → Mandar. GPT e Claude abrem com o pedido escrito: aperte Enter lá. No jeito Automático a IA precisa estar ligada ao Studio. No Manual, você copia o texto e traz a arte pronta.
 4. A animação chega em Para revisar, já separada em quadros. Aprove, recuse ou use Marcar erros ou Refazer tudo e diga o que saiu errado.
+
+EXPLICAÇÃO EM CADA TELA. Na primeira vez que uma tela abre, o Studio explica as partes dela. Aperte F1 para ver de novo. Em Ajuda dá para desligar ou começar outra vez.
+
+ATUALIZAÇÃO. O programa pronto procura versão nova uma vez por dia e troca ao fechar. Suas artes não mudam. Se você editar os arquivos do programa, ele para de se atualizar; para voltar a receber, baixe de novo. Em Conexões dá para procurar na hora ou desligar.
 
 GUIA NA TELA. Em Ajuda, escolha um assunto e clique em Mostrar na tela. O Studio aponta cada botão e avança quando você usa. Dá para pular, sair e refazer.
 
 ONDE FICA CADA COISA
 
 À esquerda ficam os projetos e as bibliotecas. Em cima ficam as ações.
-• Pedir arte ao GPT: descreva, escolha até três imagens e o estilo do desenho.
+• Pedir arte: descreva, escolha até três imagens e o estilo do desenho.
 • Animar: boneco 3D, quadros soltos, folhas de sprites e vídeo.
-• Adicionar: imagens, notas e a página aberta no Affinity.
+• Adicionar: imagens e notas.
+• Aba Personagens: uma pasta para cada personagem. Entram as fichas postas nele e as que têm o nome dele no começo do título, como “Lia • correr”.
 • Desenhar: o ateliê, para quando você quiser mexer à mão.
 • Mais opções: estilo do projeto, agentes, busca por descrição, exportar e excluir.
 O painel da direita muda conforme a ficha e destaca o próximo passo. Em Mais ficam nome e notas, linha do tempo, buscas por semelhança, cópia e exclusão.
 
 FUNÇÃO DAS IMAGENS. Cada imagem marcada tem uma função. Personagem manda no rosto, na roupa e nas cores. Pose manda só na posição. Estilo manda só no acabamento, e os objetos dela não são copiados. Objeto é algo que deve aparecer. Referência é apoio geral.
 
-LIGAR A IA. Conexões → Copiar guia para a IA. Cole no chat do seu assistente e ele configura o resto com você. Serve também para mandar a outra pessoa.
+LIGAR A IA. Conexões → Ver como ligar. Clique em Ligar no GPT ou no Claude e abra o aplicativo dele de novo. Para outra IA, copie o guia, cole numa conversa nova dela e envie: ela mesma se liga ao Studio. É uma vez só. Se você mudar a pasta do Studio de lugar, ligue de novo. O GPT se liga pelo aplicativo Codex, não pelo site do ChatGPT. Quem não quer ligar nada escolhe Manual em Quem vai fazer: copia o texto, cola em qualquer chat e traz a arte pronta.
 
 BONECO 3D E AJUSTE DE PIXELS • 0.9
 
@@ -43,7 +48,7 @@ JOGO. Em Personagens, Exportar para o jogo cria uma pasta com a folha de todas a
 
 CONFERÊNCIA. Toda arte em Para revisar mostra avisos acima de Aprovar. São só avisos: quem decide é você.
 
-BONECO. Abra um projeto e vá em Animar → Boneco 3D de poses. Escolha a ação à esquerda e quantos desenhos ela terá. Arraste o fundo para girar, use a roda para aproximar e arraste os pontos para mudar a pose. Ctrl+Z desfaz. O controle Cabeçudo aumenta a cabeça e encurta o corpo. Tocar mostra o movimento. Só guardar a guia cria uma ficha animada de referência. Pedir ao GPT abre o pedido pronto, com o personagem e todas as poses numa folha. O Codex abre com o pedido escrito, falta o Enter. Em outro chat, cole com Ctrl+V. A resposta volta como animação, já separada em quadros. Exportar PNGs é o caminho manual: cria os quadros, a folha em grade e o pedido pronto para colar no GPT junto com a arte do personagem. A resposta vem numa imagem só: use Animar → Dividir folha de sprites, com o mesmo número de colunas e linhas do pedido. O boneco é um guia de pose: o desenho do personagem continua sendo feito por quem desenha.
+BONECO. Abra um projeto e vá em Animar → Boneco 3D de poses. Escolha a ação à esquerda e quantos desenhos ela terá. Arraste o fundo para girar, use a roda para aproximar e arraste os pontos para mudar a pose. Ctrl+Z desfaz. O controle Cabeçudo aumenta a cabeça e encurta o corpo. Tocar mostra o movimento. Só guardar a guia cria uma ficha animada de referência. Pedir a animação abre o pedido pronto, com o personagem e todas as poses numa folha. Você escolhe a IA. A resposta volta como animação, já separada em quadros. Exportar PNGs é o caminho manual: cria os quadros, a folha em grade e o pedido pronto para colar na sua IA junto com a arte do personagem. A resposta vem numa imagem só: use Animar → Dividir folha de sprites, com o mesmo número de colunas e linhas do pedido. O boneco é um guia de pose: o desenho do personagem continua sendo feito por quem desenha.
 
 VER GRANDE. Clique na imagem do painel de detalhes. A roda do mouse aproxima, arrastar move e dois cliques alternam entre caber na janela e o tamanho real.
 
@@ -74,13 +79,13 @@ INTERMEDIÁRIOS LOCAIS • EXPERIMENTAL
 No ateliê, abra dois ou mais quadros, pause a prévia no quadro desejado e escolha Animação → Criar intermediário até o próximo quadro. O último liga ao primeiro. O tempo do primeiro é dividido. Ctrl+Z desfaz.
 Em Animar → Planejar por texto → Pedidos e quadros, aprove as poses principais com dimensões iguais. Use Montar intermediários. Pixel preserva as amostras de cor e Suave permite misturas. Usar guias adiciona um desvio calculado pelas articulações do manequim. Se a silhueta deformar, compare com o modo sem guias. Ao aprovar a última fase automatiza a montagem quando a última aprovação ocorre neste painel.
 O cálculo usa fluxo óptico local e mantém os desenhos principais. A divergência mede discordância entre estimativas, sem avaliar anatomia. A ferramenta não desenha superfícies ocultas. Revise a reprodução, sobretudo pés, dedos, rostos e acessórios.
-Agentes vinculados podem consultar partes e propor alterações no primeiro quadro composto de uma ficha aprovada. As propostas são cópias estáticas em revisão. Uma fila local aceita pedidos de pose por MCP. O Studio não inicia outro agente. A geração externa depende de um executor ativo. A API de imagens continua exigindo confirmação.
+IAs ligadas podem consultar partes e propor alterações no primeiro quadro composto de uma ficha aprovada. As propostas são cópias estáticas em revisão. Uma fila local aceita pedidos de pose por MCP. O Studio não inicia outro agente. A geração externa depende de um executor ativo. A API de imagens continua exigindo confirmação.
 
 PRIMEIROS PASSOS
 
 1. Abra Minha biblioteca para trabalhos pessoais ou escolha um projeto. Os arquivos ficam neste perfil do Windows. Para levar um projeto a outro computador, use Exportar e depois Importar projeto.
 
-2. Em Novo projeto, escolha um nome e escreva a direção de arte. Exemplo de estilo para uma coleção de ícones
+2. Em Novo projeto, escolha um nome e escreva o estilo do jogo. Exemplo de estilo para uma coleção de ícones
    “Vista frontal, guache, sombra violeta, margem de 8 px, luz pela esquerda. Fundo transparente.”
 
 3. Cole com Ctrl+V, arraste ou use Adicionar → Imagens. Confira título, categoria, uso, estado e notas antes de salvar. Aprovar uma referência mantém o uso. Imagens antigas sem classificação explícita podem ser reclassificadas em Editar. Em um projeto vinculado, os agentes têm acesso às fichas aprovadas.
@@ -93,7 +98,7 @@ ANIMAÇÃO POR TEXTO • VERSÃO 0.6
 
 • Abra um projeto com referências aprovadas. Animar → Planejar por texto → escreva o nome e a ação → Montar movimento. Exemplo “Lia arremessando uma pedra para a esquerda”. O Studio usa palavras-chave e 12 movimentos de manequim humanoide. O objeto é livre. O marcador indica trajetória.
 • Confira referências, estudos, direção e poses. A primeira imagem define a identidade. Ajuste as articulações, escolha fases ou reaproveite quadros aprovados. Salvar o plano não envia imagens. Os planos ficam neste perfil, fora do pacote de projeto.
-• Em Pedidos e quadros, confira o texto de cada fase. O MCP requer colar a instrução no agente conectado. A API exige chave e confirmação do lote pago. Aprove ou recuse os resultados. Refazer pedidos ignora os aprovados, em revisão ou pendentes.
+• Em Pedidos e quadros, confira o texto de cada fase. Mandar para a sua IA abre a que você escolheu. A API exige chave e confirmação do lote pago. Aprove ou recuse os resultados. Refazer pedidos ignora os aprovados, em revisão ou pendentes.
 • Exporte os quadros e a sequência ou abra quadros de mesmo tamanho no ateliê. Para vídeos locais, Sugerir cortes amostra mudanças visuais e evita repetições. Revise o resultado. O Studio não gera vídeos nem recupera detalhe perdido na compressão.
 
 ANIMAÇÃO POR VÍDEO
@@ -159,26 +164,25 @@ ANIMAÇÃO E EXPORTAÇÃO
 
 REFERÊNCIAS FIXAS POR PROJETO
 
-• Abra Pedir arte ao GPT dentro do projeto. Marque de uma a três imagens aprovadas e escolha Salvar grupo. Dê um nome ao conjunto e descreva o que deve permanecer igual. Para uma vila, por exemplo, você pode guardar a fachada, uma janela e uma placa, com regras sobre a forma dos telhados e as cores das paredes.
-• Para reutilizar, escolha o nome no menu Seleção livre e use Escrever o pedido com os estudos. O Studio marca as referências e acrescenta as regras ao texto. Isso evita misturar notas de outras fichas aprovadas. Confira a descrição e as imagens antes do envio. O gerador ainda pode cometer erros.
+• Abra Pedir arte dentro do projeto. Marque de uma a três imagens aprovadas, abra Mais ajustes e escolha Salvar grupo. Dê um nome ao conjunto e descreva o que deve permanecer igual. Para uma vila, por exemplo, você pode guardar a fachada, uma janela e uma placa, com regras sobre a forma dos telhados e as cores das paredes.
+• Para reutilizar, abra Mais ajustes, escolha o nome do grupo e use Escrever o pedido. O Studio marca as referências e acrescenta as regras ao texto. Isso evita misturar notas de outras fichas aprovadas. Confira a descrição e as imagens antes do envio. O gerador ainda pode cometer erros.
 • Salvar com o mesmo nome permite substituir o conjunto. O botão − remove o conjunto e mantém as fichas. Uma imagem que perder aprovação deixa de aparecer no conjunto. Os conjuntos com imagens aprovadas acompanham a exportação de projeto completo. A exportação só de artes aprovadas omite as regras e os conjuntos.
 
 CRIAÇÃO COM IA
 
-• Digite o objetivo em Pedir arte ao GPT. Escolha até três imagens. Escrever o pedido com os estudos usa o texto, o estilo, estudos relacionados e decisões aprovadas. A sugestão de trechos pessoais é opcional. Confira a descrição antes de copiar ou enviar. Não inclua dados privados que não queira compartilhar.
-• Codex ou Claude por MCP. Use um projeto e aprove somente as fichas que o agente poderá consultar. Crie o pedido e cole a instrução copiada no chat do agente conectado. O agente precisa ter capacidade de gerar imagens e gravar arquivos. A criação do pedido por si só não executa uma geração. A entrega entra em revisão e a biblioteca atualiza automaticamente. Use F5 se necessário.
+• Digite o objetivo em Pedir arte. Escolha até três imagens. Escrever o pedido usa o texto, o estilo, estudos relacionados e decisões aprovadas. A sugestão de trechos pessoais é opcional. Confira a descrição antes de copiar ou enviar. Não inclua dados privados que não queira compartilhar.
+• IA ligada por MCP: Codex, Claude ou outra. Use um projeto e aprove somente as fichas que o agente poderá consultar. Crie o pedido e cole a instrução copiada no chat do agente conectado. O agente precisa ter capacidade de gerar imagens e gravar arquivos. A criação do pedido por si só não executa uma geração. A entrega entra em revisão e a biblioteca atualiza automaticamente. Use F5 se necessário.
 • Para configurar o servidor em outro computador, no terminal aberto na pasta extraída use
   codex mcp add save-point-studio -- "C:\CAMINHO\savepoint-mcp.exe"
   Troque CAMINHO pela pasta correta. Em outros clientes MCP, selecione o transporte stdio e indique esse executável, sem argumentos. Use uma nova sessão do cliente após configurar.
 • As imagens liberadas apenas para pedidos ficam acessíveis em consultar_pedido até o cancelamento ou a entrega.
 • Mais opções no projeto ou Conexões permite ver e revogar vínculos. Agentes podem consultar o estilo, a descrição dos pedidos disponibilizados e as fichas aprovadas dos projetos vinculados. Podem analisar e comparar primeiros quadros e propor correções em novas fichas. O agente não recebe a biblioteca pessoal. Desvincular cancela pedidos pendentes. Arquivos deixados pelo agente na pasta Entrada continuam no computador.
-• Affinity recebe apenas o texto para geração no documento novo. Requer o servidor MCP ativo na porta local 6767, autorização para scripts e acesso à IA do aplicativo. O serviço pode consumir créditos.
 • API de imagens da OpenAI usa uma chave própria, com cobrança independente. Informe a chave no envio ou defina OPENAI_API_KEY no ambiente. O modelo é editável. As imagens marcadas são enviadas como PNG. Uma edição remota envia a camada inteira e a máscara. Não existem repetições automáticas.
 • A geração depende da disponibilidade e dos limites de cada provedor. Não há servidor de geração instalado no Studio.
 
-AFFINITY
+OUTRO PROGRAMA DE DESENHO
 
-Abra o Affinity e ative o servidor MCP. Em Conexões e ajuda, use Testar Affinity. No ateliê, vá a Exportar e envie o quadro atual. As camadas visíveis viram camadas raster de um documento novo. Salve o documento no Affinity. Trazer do Affinity lê a página ativa como uma cópia PNG composta e usa temporariamente a Área de Trabalho, que pode estar sincronizada pelo OneDrive.
+No ateliê, use Exportar → Abrir em outro programa e escolha o seu: Photoshop, Krita, Affinity, Clip Studio ou outro. O Studio abre uma cópia do quadro em PNG, sem as camadas. Salve nesse mesmo arquivo e use Arquivo → Trazer de volta como camada. O original não muda.
 
 COMPARTILHAMENTO
 
@@ -186,7 +190,7 @@ Mais opções → Exportar projeto cria um pacote .sps. A opção completa inclu
 
 Os dados ficam em %LOCALAPPDATA%\Save Point Studio. Para fazer um backup pessoal, feche o programa e o servidor MCP antes de copiar memoria.sqlite3. Evite enviar esse banco inteiro. As imagens armazenadas são referências RGBA em 8 bits por canal. Preserve os arquivos originais e perfis de cor.
 
-Limites atuais de edição incluem 8.192 px por eixo, 24 megapixels somando camadas e quadros por prancheta, 48 megapixels no documento, 16 pranchetas, 32 camadas e 128 quadros. O pacote comporta até 3.000 fichas e 512 MB de conteúdo. Mantenha o documento de trabalho do Affinity separado.
+Limites atuais de edição incluem 8.192 px por eixo, 24 megapixels somando camadas e quadros por prancheta, 48 megapixels no documento, 16 pranchetas, 32 camadas e 128 quadros. O pacote comporta até 3.000 fichas e 512 MB de conteúdo. Mantenha separado o documento de trabalho de outros programas.
 
 COMPONENTES
 
@@ -200,7 +204,7 @@ https://github.com/xuebinqin/U-2-Net
 https://github.com/danielgatis/rembg
 PEDIDOS • VERSÃO 0.5
 
-• Em Pedir arte ao GPT, marque até três imagens. A função ao lado de cada imagem separa personagem, pose, estilo e objeto. Use Salvar grupo para registrar características fixas de imagens aprovadas.
+• Em Pedir arte, marque até três imagens. A função ao lado de cada imagem separa personagem, pose, estilo e objeto. Use Salvar grupo para registrar características fixas de imagens aprovadas.
 • Para criar uma sequência por MCP, escolha Pose de animação, descreva a ação e separe as poses com | no campo adicional. Exemplo: guarda | erguer o machado | impacto. São até seis pedidos independentes.
 • Confira a descrição, as imagens e as notas antes de autorizar. Uma imagem sem aprovação pode ser autorizada por pedido. Agentes vinculados acessam a imagem por aquele pedido até a entrega ou o cancelamento. O acesso à imagem não pode ser retirado de cópias já recebidas pelo agente.
 • Criar o pedido copia a instrução. Cole a instrução no agente com gerador visual e MCP conectado. Acompanhe em Em criação. A entrega entra em revisão. Somente o artista aprova.

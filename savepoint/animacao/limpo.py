@@ -40,7 +40,7 @@ def resized(im, size):
     return im.convert("RGBa").resize(size, Image.Resampling.LANCZOS).convert("RGBA")
 
 
-def pose_image(images):
+def pose_image(images, grow=True):
     """Rascunho ampliado, sem margem sobrando. Dois quadros ficam lado a lado, na mesma escala."""
     boxes = [box(im) for im in images]
     if None in boxes:
@@ -53,6 +53,8 @@ def pose_image(images):
     out = blank((w * len(images), h))
     for n, im in enumerate(images):
         out.paste(im.crop((x - pad, y - pad, r + pad, b + pad)), (n * w, 0))
+    if not grow:
+        return out  # Na tela, a janela amplia sem borrar.
     k = POSE / max(w, h)
     return resized(out, (round(out.width * k), round(out.height * k)))
 
@@ -369,7 +371,8 @@ def order(lib, item, slot, images, hero, model=None):
         "- Medidas saem da arte do personagem: tamanho da cabeça, grossura da perna, altura da bota.\n"
         "- Se o rascunho borrou, apagou ou trocou um enfeite, vale o que está na arte do personagem.\n"
         "- Cada objeto tem contorno próprio e se reconhece sozinho: fivela, botão, costura, bolso.\n"
-        "- A perna e o braço de longe ficam um tom mais escuros, com os mesmos detalhes. Sombra não é preto.\n"
+        "- A perna e o braço de longe têm os mesmos detalhes e a MESMA cor dos de perto. Só uma sombra leve e curta onde o "
+        "corpo ou a roupa cobre. Se o rascunho escureceu o membro inteiro, volte à cor da arte do personagem.\n"
         "- A roupa dobra e balança a partir de onde está presa. Ela não estica.",
         QUALITY,
         f"Se você não estiver vendo a imagem {last}, com o rascunho da pose, pare e avise. Não invente a pose.",

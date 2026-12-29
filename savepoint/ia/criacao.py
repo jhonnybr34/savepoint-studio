@@ -8,6 +8,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QSize, QUrl
 from PySide6.QtGui import QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
+    QSizePolicy,
     QDialog,
     QVBoxLayout,
     QHBoxLayout,
@@ -29,9 +30,9 @@ from savepoint.ia.direcao import (
     LOOKS, ROLES, SHEET, brief, acting, enqueue, grant, request_letters, retry, role_of, shared, sheet_image, sheet_info, sheet_order,
     store_art,
 )
+from savepoint.ia import outra
 from savepoint.ia.gerador import generate, masked_input, DEFAULT_MODEL
-from savepoint.widgets import btn, text, combo, line, form, run_job, confirm, safe, warn
-from savepoint.integracoes import affinity
+from savepoint.widgets import Empty, thumb, btn, text, combo, line, form, run_job, confirm, safe, warn
 
 
 def credentials(parent):
@@ -56,7 +57,7 @@ def credentials(parent):
         key = token.text().strip() or os.environ.get("OPENAI_API_KEY", "")
         token.clear()
         if not key:
-            warn(parent, "Informe uma chave ou use a opção Codex / Claude por MCP.")
+            warn(parent, "Informe uma chave ou escolha outra opção em Quem vai fazer.")
             return None
         return key, model.text().strip()
 
@@ -141,16 +142,17 @@ def access_dialog(parent):
     scope = parent.scope
     lib = parent.lib
     if scope <= 0:
-        return warn(parent, "Abra um projeto para gerenciar pedidos por MCP.")
+        return warn(parent, "Abra um projeto para ver os pedidos.")
     d = QDialog(parent)
-    d.setWindowTitle("Conexão com agentes")
+    d.setWindowTitle("Agentes e pedidos")
     d.resize(560, 430)
     l = QVBoxLayout(d)
     linked = shared(lib, scope)
-    l.addWidget(text("Projeto vinculado" if linked else "Projeto privado", "headline"))
+    l.addWidget(text("A sua IA pode ver este projeto" if linked else "A sua IA não vê este projeto", "headline"))
     l.addWidget(
         text(
-            "Ao vincular, clientes MCP configurados podem consultar o estilo, as fichas aprovadas e os pedidos enviados deste projeto. Desvincular cancela os pedidos pendentes. O vínculo é local e não vai para o pacote.",
+            "Liberado, as IAs que você ligou em Conexões leem o estilo, as artes aprovadas e os pedidos daqui. "
+            "O resto continua fechado. Bloquear cancela os pedidos que ainda não voltaram.",
             "muted",
             True,
         )
@@ -160,19 +162,20 @@ def access_dialog(parent):
         if confirm(
             d,
             "Alterar acesso",
-            "Desvincular e remover pedidos pendentes?"
+            "Bloquear este projeto e cancelar os pedidos parados?"
             if linked
-            else "Permitir o acesso descrito acima?",
+            else "Liberar o estilo, as artes aprovadas e os pedidos deste projeto para a sua IA?",
         ):
             grant(lib, scope, not linked)
             d.accept()
 
     l.addWidget(
-        btn("Desvincular" if linked else "Vincular este projeto", toggle, "primary")
+        btn("Bloquear" if linked else "Liberar este projeto", toggle, "primary")
     )
-    l.addWidget(text("PEDIDOS PENDENTES", "eyebrow"))
+    l.addWidget(text("Pedidos esperando a arte", "eyebrow"))
     view = QListWidget()
     l.addWidget(view)
+    Empty(view, "Nenhum pedido parado.")
 
     def refresh():
         view.clear()
@@ -201,7 +204,7 @@ def access_dialog(parent):
 
     l.addLayout(
         line(
-            btn("Abrir a conversa", lambda: act(True), "primary"),
+            btn("Mandar de novo", lambda: act(True), "primary"),
             btn("Cancelar pedido", lambda: act(False)),
             None,
             btn("Fechar", d.accept),
@@ -248,10 +251,6 @@ def written_link(prompt, folder):
     return f"codex://new?prompt={quote(prompt, safe='')}&path={quote(str(folder), safe='')}"
 
 
-PAINTERS = ["GPT pelo Codex • usa a sua assinatura", "Affinity • IA do aplicativo", "OpenAI • API de imagens"]
-WRITERS = ["Claude • abre o aplicativo", "GPT pelo Codex • usa a sua assinatura", "Outro chat • copiar e colar"]
-
-
 def open_chat(prompt, app, root):
     """Copia o texto e abre o aplicativo pelo endereço oficial dele, sem enviar."""
     from urllib.parse import quote
@@ -279,46 +278,37 @@ def has_codex(name="codex"):
         return False
 
 
-def hand_over(parent, lib, codes, fixer=None):
-    """Copia a instrução e abre a conversa. O envio final continua com o artista."""
+def hand_over(parent, lib, codes, app=None):
+    """Leva o pedido para a IA escolhida. O envio final continua com o artista."""
     from savepoint.atelie import remendo
 
-    app = request_letters(lib, codes[0]) if len(codes) == 1 else None
-    prompt = letters_prompt
-    if len(codes) == 1 and remendo.waiting(lib, codes[0]):
-        app, prompt = fixer or "codex", fix_prompt
-    if app:
-        opened = open_chat(prompt(codes[0]), app, lib.root)
-        name = "Claude" if app == "claude" else "Codex"
-        QMessageBox.information(
-            parent,
-            "Pedido " + codes[0],
-            (
-                f"O {name} abriu uma conversa nova com o pedido. Aperte Enter lá para enviar.\n\n"
-                "Se o texto não aparecer, cole com Ctrl+V."
-                if opened
-                else f"Instrução copiada. Cole numa conversa nova do {name}, com o Studio conectado."
-            )
-            + " A arte chega aqui em Para revisar.",
-        )
+    letters = request_letters(lib, codes[0]) if len(codes) == 1 else None
+    app = app or letters or outra.choice(lib, "imagem")
+    if app == "api":
+        # A API só atende a janela de pedido. Os outros pedidos vão para uma IA ligada.
+        app = "codex"
+    if app != "chat":
+        app = outra.ready(parent, lib, app)
+        if app is None:
+            return
+    if app == "chat":
+        for code in codes:
+            outra.by_hand(parent, lib, code)
         return
-    text = "\n\n".join(agent_prompt(c) for c in codes)
-    QApplication.clipboard().setText(text)
-    folder = lib.root / "Entrada"
-    folder.mkdir(exist_ok=True)
-    link = agent_link(codes, folder)
-    # O Windows corta endereços longos demais. Nesse caso, resta colar.
-    if len(link) < 8000 and has_codex() and QDesktopServices.openUrl(QUrl(link)):
-        message = (
-            "O Codex abriu uma conversa nova com o pedido escrito. Aperte Enter lá para enviar.\n\n"
-            "Se o texto não aparecer, cole com Ctrl+V. A arte chega aqui em Para revisar."
-        )
+    prompt = letters_prompt if letters else agent_prompt
+    if len(codes) == 1 and remendo.waiting(lib, codes[0]):
+        prompt = fix_prompt
+    words = "\n\n".join(prompt(c) for c in codes)
+    if app == "outra":
+        QApplication.clipboard().setText(words)
+        message = "O texto está copiado. Cole numa conversa nova da sua IA, com o Studio ligado nela."
+    elif open_chat(words, app, lib.root):
+        name = "Claude" if app == "claude" else "Codex"
+        message = f"O {name} abriu uma conversa nova com o pedido. Aperte Enter lá para enviar.\n\nSe o texto não aparecer, cole com Ctrl+V."
     else:
-        message = (
-            "Instrução copiada. Cole numa conversa nova do Codex, com o Studio conectado.\n\n"
-            "A arte chega aqui em Para revisar."
-        )
-    QMessageBox.information(parent, "Pedido " + ", ".join(codes), message)
+        name = "Claude" if app == "claude" else "Codex"
+        message = f"O texto está copiado, mas o {name} não abriu. Cole numa conversa nova dele, ou em outra IA com o Studio ligado."
+    QMessageBox.information(parent, "Pedido " + ", ".join(codes), message + "\n\nA arte chega aqui em Para revisar.")
 
 
 def redo(window, item):
@@ -341,7 +331,7 @@ def redo(window, item):
 class Creation(QDialog):
     def __init__(self, parent, scope, reference=None):
         super().__init__(parent)
-        self.setWindowTitle("Pedir arte ao GPT")
+        self.setWindowTitle("Pedir arte")
         self.lib = parent.lib
         self.scope = scope
         self.key = None
@@ -358,7 +348,7 @@ class Creation(QDialog):
         b.setSpacing(9)
         layout.addLayout(a, 4)
         layout.addLayout(b, 5)
-        self.way = combo(["Pintada pelo GPT", "Pixel art por letras"])
+        self.way = combo(["Arte pintada", "Pixel art por letras"])
         self.way_note = text("", "muted", True)
         a.addWidget(text("Como a arte vai ser feita", "section"))
         a.addWidget(self.way)
@@ -384,8 +374,12 @@ class Creation(QDialog):
             ]
         )
         self.look = combo(list(LOOKS))
+        self.look_name = text("Acabamento", "muted")
         self.look.setToolTip("Muda só o acabamento. O personagem e as cores continuam os mesmos.")
-        a.addLayout(line(self.kind, self.look))
+        sort = text("Tipo", "muted")
+        for tag in (sort, self.look_name):
+            tag.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        a.addLayout(line(sort, self.kind, self.look_name, self.look))
         self.grid_size = combo(["16 × 16", "24 × 24", "32 × 32", "32 × 48", "48 × 64", "56 × 96", "64 × 96", "96 × 64"])
         self.grid_size.setCurrentIndex(2)
         self.grid_size.setToolTip("32 × 32 é bom para itens. Para personagem, use 56 × 96. Se já for animar de lado, 64 × 96. Para cenário, 96 × 64.")
@@ -412,7 +406,7 @@ class Creation(QDialog):
         a.addWidget(self.rules)
         a.addWidget(text("Imagens de apoio, até 3", "section"))
         self.prepared = None
-        self.groups = combo(["Seleção livre"])
+        self.groups = combo(["Nenhum grupo"])
         self.groups.setMinimumContentsLength(12)
         self.groups.setSizeAdjustPolicy(
             self.groups.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
@@ -433,7 +427,7 @@ class Creation(QDialog):
             it = QListWidgetItem(r["title"] + "   ·   " + r["state"])
             pm = QPixmap()
             pm.loadFromData(r["thumb"])
-            it.setIcon(QIcon(pm))
+            it.setIcon(thumb(pm))
             it.setCheckState(
                 Qt.CheckState.Checked
                 if reference == r["id"]
@@ -459,13 +453,24 @@ class Creation(QDialog):
         a.addWidget(self.rolebox)
         self.refs.itemChanged.connect(self.limit)
         self.kind.currentTextChanged.connect(lambda *_: self.show_roles())
+        self.more = btn("Mais ajustes", lambda: None, "quiet", "Estudos, notas pessoais e grupos de imagens")
+        self.more.setCheckable(True)
+        self.extra = QWidget()
+        self.extra.setObjectName("clear")
+        extra = QVBoxLayout(self.extra)
+        extra.setContentsMargins(0, 0, 0, 0)
+        self.extra.hide()
+        self.more.toggled.connect(self.show_extra)
+        a.addLayout(line(self.more, None))
+        a.addWidget(self.extra)
         if self.rows and scope > 0:
-            a.addLayout(
+            extra.addWidget(text("Grupo: guarda imagens e regras que se repetem, para marcar tudo de uma vez.", "muted", True))
+            extra.addLayout(
                 line(
                     self.groups,
                     btn("Salvar grupo", self.save_group),
                     btn(
-                        "−",
+                        "Apagar grupo",
                         self.remove_group,
                         tip="Remover o conjunto salvo sem apagar as imagens",
                     ),
@@ -475,11 +480,12 @@ class Creation(QDialog):
             self.groups.currentIndexChanged.connect(self.choose_group)
         self.personal = QCheckBox("Incluir estudos e notas pessoais")
         self.pick = btn("Escolher estudos", self.studies)
-        a.addLayout(line(self.pick, None, self.personal))
+        extra.addWidget(text("Estudos: o Studio já escolhe os que combinam. Escolha aqui só se quiser trocar.", "muted", True))
+        extra.addLayout(line(self.pick, None, self.personal))
         self.sequence = QLineEdit()
         self.sequence.setPlaceholderText("Uma pose por pedido • separe com |")
         self.sequence.setToolTip(
-            "Exemplo: guarda | levantar a arma | impacto. Até 8 pedidos MCP, um PNG por pose."
+            "Exemplo: guarda | levantar a arma | impacto. Até 8 pedidos, uma imagem por pose."
         )
         self.kind.currentTextChanged.connect(
             lambda k: self.sequence.setVisible(k == "Pose de animação")
@@ -489,10 +495,10 @@ class Creation(QDialog):
         self.personal.setToolTip(
             "O texto selecionado aparece na prévia. Revise antes de compartilhar."
         )
-        self.write = write = btn("Escrever o pedido com os estudos", self.prepare)
+        self.write = write = btn("1. Escrever o pedido", self.prepare)
         write.setToolTip("Junta sua descrição, a função das imagens e os estudos que combinam. Nada é enviado ainda.")
         a.addWidget(write)
-        self.prompt_title = text("Texto que o GPT vai receber", "section")
+        self.prompt_title = text("Texto que a IA vai receber", "section")
         b.addWidget(self.prompt_title)
         self.used = text("", "muted", True)
         self.used.hide()
@@ -505,9 +511,21 @@ class Creation(QDialog):
         b.addLayout(
             line(btn("Copiar texto", self.copy), btn("Salvar como nota", self.note))
         )
-        b.addWidget(text("Enviar por", "section"))
-        self.provider = combo(PAINTERS)
+        b.addWidget(text("Quem vai fazer", "section"))
+        self.provider = combo([])
+        self.provider.setToolTip("O Studio lembra a última escolha")
         b.addWidget(self.provider)
+        self.mode = combo([])
+        for app, name in outra.MODES.items():
+            self.mode.addItem(name, app)
+        self.guide = btn("Como ligar", self.link)
+        self.mode_box = QWidget()
+        self.mode_box.setObjectName("clear")
+        row = line(self.mode, self.guide)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setStretch(0, 1)
+        self.mode_box.setLayout(row)
+        b.addWidget(self.mode_box)
         self.size = combo(["1024 × 1024", "1536 × 1024", "1024 × 1536"])
         self.transparent = QCheckBox("Transparência")
         b.addLayout(line(self.size, self.transparent))
@@ -515,12 +533,46 @@ class Creation(QDialog):
         b.addWidget(self.help)
         self.go = btn("Criar pedido", self.send, "primary")
         b.addWidget(self.go)
+        self.prompt.textChanged.connect(self.show_next)
         self.provider.currentIndexChanged.connect(self.provider_changed)
-        self.provider_changed(0)
+        self.mode.currentIndexChanged.connect(self.provider_changed)
         self.way.currentIndexChanged.connect(self.way_changed)
         self.way_changed()
         self.raise_checked()
         self.show_roles()
+        self.show_next()
+
+    def show_extra(self, on):
+        self.extra.setVisible(on)
+        self.more.setText("Menos ajustes" if on else "Mais ajustes")
+
+    def show_next(self):
+        """O destaque fica no próximo passo: primeiro escrever, depois mandar."""
+        ready = bool(self.prompt.toPlainText().strip())
+        for b, main in ((self.write, not ready), (self.go, ready)):
+            role = "primary" if main else ""
+            if b.objectName() != role:
+                b.setObjectName(role)
+                b.style().unpolish(b)
+                b.style().polish(b)
+
+    @property
+    def app(self):
+        app = self.provider.currentData()
+        return "chat" if app != "api" and self.manual else app
+
+    @property
+    def manual(self):
+        return self.mode.currentData() == "manual"
+
+    def choose_app(self, app, manual=False):
+        """Deixa a lista e o jeito na IA pedida."""
+        self.mode.setCurrentIndex(self.mode.findData("manual" if manual else "auto"))
+        self.provider.setCurrentIndex(self.provider.findData(app))
+
+    def link(self):
+        outra.connect(self, self.lib)
+        self.provider_changed()
 
     @property
     def letters(self):
@@ -539,24 +591,29 @@ class Creation(QDialog):
     def way_changed(self, *_):
         """Troca só o que muda entre pintar uma imagem e escrever pixels."""
         on = self.letters
-        self.setWindowTitle("Pedir pixel art por letras" if on else "Pedir arte ao GPT")
+        self.setWindowTitle("Pedir pixel art por letras" if on else "Pedir arte")
         self.way_note.setText(
-            "A IA escreve o desenho em texto: cada letra é uma cor e um pixel. O Claude e o GPT fazem. "
+            "A IA escreve o desenho em texto: cada letra é uma cor e um pixel. Qualquer IA de texto faz. "
             "Bom para ícone, item e personagem. No personagem, peça primeiro a pose parada e depois o andar."
             if on
-            else "O GPT desenha a imagem. Bom para personagem, cenário e animação."
+            else "Uma IA que gera imagens desenha. Bom para personagem, cenário e animação."
         )
         if on and self.kind.currentText() == "Ilustração 2D":
             self.kind.setCurrentText("Ícone")
         self.fit_letters()
         self.look.setVisible(not on)
+        self.look_name.setVisible(not on)
         self.grid_box.setVisible(on)
-        self.prompt_title.setText("Texto que a IA vai receber" if on else "Texto que o GPT vai receber")
         self.provider.blockSignals(True)
         self.provider.clear()
-        self.provider.addItems(WRITERS if on else PAINTERS)
+        for app, name in (outra.WRITE if on else outra.PAINT).items():
+            if app != "chat":
+                self.provider.addItem(name, app)
+        self.mode.blockSignals(True)
+        self.choose_app(*outra.who(self.lib, "letras" if on else "imagem"))
+        self.mode.blockSignals(False)
         self.provider.blockSignals(False)
-        self.provider_changed(0)
+        self.provider_changed()
         self.show_roles()
 
     def write_letters(self):
@@ -590,14 +647,14 @@ class Creation(QDialog):
         # Num projeto o pedido fica guardado no Studio e cabe mais.
         while linked and len(guides) > 3 and len(make(guides, more)) > 11500:
             more.insert(0, guides.pop())
-        while not linked and self.provider.currentIndex() < 2 and len(guides) > 3 and len(quote(make(guides, more), safe="")) > 7800:
+        while not linked and self.app in ("claude", "codex") and len(guides) > 3 and len(quote(make(guides, more), safe="")) > 7800:
             more.insert(0, guides.pop())
         return make(guides, more)
 
     def send_letters(self, prompt):
         """Abre o assistente escolhido com o texto pronto. Quem envia é o artista."""
-        choice = self.provider.currentIndex()
-        if choice == 2:
+        app = self.app
+        if self.scope <= 0 and app in ("chat", "outra"):
             QApplication.clipboard().setText(prompt)
             QMessageBox.information(
                 self,
@@ -606,7 +663,7 @@ class Creation(QDialog):
                 "Desenhar → Pixel art por letras → Colar resposta da IA.",
             )
             return self.accept()
-        app, name = (("claude", "Claude"), ("codex", "Codex"))[choice]
+        name = {"claude": "Claude", "codex": "Codex"}.get(app, "chat")
         if self.scope <= 0:
             opened = open_chat(prompt, app, self.lib.root)
             QMessageBox.information(
@@ -624,12 +681,12 @@ class Creation(QDialog):
         linked = shared(self.lib, self.scope)
         if not confirm(
             self,
-            f"Mandar ao {name}?",
-            f"O pedido fica guardado no Studio. O {name} abre com um texto curto e lê o resto por lá."
-            + (f"\n\nEle vai ver só as {len(refs)} imagem(ns) que você marcou." if refs
-               else "\n\nVocê não marcou nenhuma imagem. Ele vai criar do zero.")
+            "Mandar o pedido?",
+            "O pedido fica guardado no Studio."
+            + (f"\n\nA IA vai ver só as {len(refs)} imagem(ns) que você marcou." if refs
+               else "\n\nVocê não marcou nenhuma imagem. Ela vai criar do zero.")
             + (
-                "\n\nEste projeto passa a ficar disponível aos agentes conectados: direção de arte, fichas aprovadas "
+                "\n\nEste projeto passa a ficar disponível às IAs que você ligou: estilo, fichas aprovadas "
                 "e pedidos. Você pode desligar em Agentes e pedidos."
                 if not linked
                 else ""
@@ -696,7 +753,7 @@ class Creation(QDialog):
             self.help.setText("Marque o seu personagem na lista, junto com a guia, e prepare a descrição.")
 
     def show_roles(self):
-        """Uma linha por imagem marcada, com o que o GPT deve copiar dela."""
+        """Uma linha por imagem marcada, com o que a IA deve copiar dela."""
         while self.rolegrid.count():
             old = self.rolegrid.takeAt(0).widget()
             old.hide()
@@ -795,7 +852,7 @@ class Creation(QDialog):
     def refresh_groups(self, name=""):
         self.groups.blockSignals(True)
         self.groups.clear()
-        self.groups.addItem("Seleção livre")
+        self.groups.addItem("Nenhum grupo")
         for group in self.lib.sets(self.scope):
             self.groups.addItem(group["name"], group)
             self.groups.setItemData(
@@ -962,36 +1019,23 @@ class Creation(QDialog):
         self.used.setText(note.strip())
         self.used.setVisible(bool(note))
 
-    def provider_changed(self, i):
-        if self.letters:
-            self.size.hide()
-            self.transparent.hide()
-            self.go.setText(["Mandar ao Claude", "Mandar ao GPT", "Copiar o pedido"][i])
-            self.help.setText(
-                [
-                    "Guarda o pedido e abre o Claude com um texto curto. Você aperta Enter e a arte volta para o projeto.",
-                    "Abre o Codex com o pedido escrito. Você aperta Enter e a arte volta para o projeto.",
-                    "Copia o texto. Depois você cola a resposta aqui no Studio.",
-                ][i]
-            )
-            return
-        self.sequence.setEnabled(i == 0)
-        self.size.setVisible(i != 0)
-        self.transparent.setVisible(i == 2)
-        self.go.setText(
-            [
-                "Mandar ao GPT",
-                "Abrir geração no Affinity",
-                "Gerar pela API",
-            ][i]
-        )
-        self.help.setText(
-            [
-                "Abre uma conversa nova do Codex com o pedido escrito. Você aperta Enter e a arte volta para o projeto.",
-                "Envia apenas o texto ao Affinity, em um documento novo. Exige o MCP aberto e acesso à IA do aplicativo. Pode consumir créditos.",
-                "Envia o texto e as imagens marcadas à OpenAI. Requer chave da API e pode ter cobrança.",
-            ][i]
-        )
+    def provider_changed(self, *_):
+        """O botão e a explicação seguem a IA escolhida, que fica lembrada."""
+        app = self.app
+        on = app in ("chat", "api") or outra.linked(self.lib, app)
+        self.mode_box.setVisible(app != "api")
+        self.guide.setVisible(not on)
+        outra.remember(self.lib, "letras" if self.letters else "imagem", self.provider.currentData(), app == "chat")
+        self.sequence.setEnabled(app != "api")
+        self.size.setVisible(app == "api")
+        self.transparent.setVisible(app == "api")
+        self.go.setText({"api": "2. Gerar pela API", "chat": "2. Copiar e levar para a IA"}.get(app, "2. Mandar para a IA"))
+        name = "Claude" if app == "claude" else "Codex"
+        self.help.setText(f"Falta ligar: {outra.NAMES[app]} ainda não conversa com o Studio neste computador. É uma vez só, em Como ligar. Se não quiser, troque para Manual." if not on else {
+            "outra": "Copia um texto curto. Cole na sua IA: ela lê o pedido no Studio e devolve a arte aqui.",
+            "chat": "Serve para qualquer IA. O Studio copia o pedido e separa as imagens, você cola lá e traz a arte pronta. O pedido fica em Aguardando IA até ela chegar.",
+            "api": "Envia o texto e as imagens marcadas à OpenAI. Requer chave da API e pode ter cobrança.",
+        }.get(app, f"Abre uma conversa nova no {name} com o pedido escrito. Você aperta Enter e a arte volta para o projeto."))
 
     def description(self):
         return self.prompt.toPlainText().strip()
@@ -1029,7 +1073,7 @@ class Creation(QDialog):
         if not prompt:
             return warn(
                 self,
-                "Descreva o que você quer e use Escrever o pedido com os estudos.",
+                "Descreva o que você quer e clique em Escrever o pedido.",
             )
         if (
             self.prepared is not None
@@ -1037,7 +1081,7 @@ class Creation(QDialog):
             and not confirm(
                 self,
                 "Descrição anterior",
-                "Você mudou o pedido ou as referências. Para atualizar a descrição, cancele e use Escrever o pedido com os estudos. Continuar com o texto atual e as imagens marcadas agora?",
+                "Você mudou o pedido ou as referências. Para atualizar a descrição, cancele e clique em Escrever o pedido. Continuar com o texto atual e as imagens marcadas agora?",
             )
         ):
             return
@@ -1048,13 +1092,12 @@ class Creation(QDialog):
             prompt += "\n\n" + sheet_order(sheet["frames"], sheet["name"], sheet["cols"], sheet["steps"])
         if len(prompt) > 12000:
             return warn(self, "Preencha a descrição com até 12.000 caracteres.")
-        choice = self.provider.currentIndex()
         refs = self.selected()
-        if choice == 0:
+        if self.app != "api":
             if self.scope <= 0:
                 return warn(
                     self,
-                    "Para enviar via MCP, crie um projeto. Você também pode copiar o texto agora.",
+                    "Abra um projeto para guardar o pedido e receber a arte. Se preferir, copie só o texto.",
                 )
             once = [it["id"] for it in refs if it["state"] != "Aprovado"]
             poses = (
@@ -1077,7 +1120,7 @@ class Creation(QDialog):
             if any(len(p) > 12000 for _, p in jobs):
                 return warn(self, "Encurte o texto para incluir as poses.")
             linked = shared(self.lib, self.scope)
-            details = f"O Codex vai receber o texto revisado e {len(refs)} imagem(ns)."
+            details = f"A IA vai receber o texto revisado e {len(refs)} imagem(ns)."
             if once:
                 details += (
                     f"\n\n{len(once)} imagem(ns) sem aprovação ficam liberadas só para este pedido, "
@@ -1085,10 +1128,10 @@ class Creation(QDialog):
                 )
             if not linked:
                 details += (
-                    "\n\nEste projeto passa a ficar disponível aos agentes conectados: direção de arte, fichas "
+                    "\n\nEste projeto passa a ficar disponível às IAs que você ligou: estilo, fichas "
                     "aprovadas e pedidos. Você pode desligar em Agentes e pedidos."
                 )
-            if not confirm(self, "Mandar ao GPT?", details):
+            if not confirm(self, "Mandar o pedido?", details):
                 return
             if not linked:
                 grant(self.lib, self.scope, True)
@@ -1108,24 +1151,6 @@ class Creation(QDialog):
             ]
             hand_over(self, self.lib, codes)
             self.accept()
-        elif choice == 1:
-            if not confirm(
-                self,
-                "IA do Affinity",
-                "O aplicativo poderá enviar o texto ao provedor e consumir créditos. Somente o texto será enviado. Prosseguir?",
-            ):
-                return
-            size = tuple(int(i) for i in self.size.currentText().split(" × "))
-            run_job(
-                self,
-                "Solicitando uma geração ao Affinity…",
-                lambda: affinity.send([], size, prompt),
-            )
-            QMessageBox.information(
-                self,
-                "Pedido enviado",
-                "Confira o documento no Affinity. Exporte a proposta em PNG para trazê-la ao Studio.",
-            )
         else:
             auth = credentials(self)
             if not auth or not confirm(

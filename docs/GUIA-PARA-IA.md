@@ -10,7 +10,7 @@ Entregue este arquivo ao seu assistente (Codex, Claude ou outro que aceite MCP) 
 
 ## 1. Configurar
 
-Baixou o código pelo GitHub? Siga o `AGENTS.md` da raiz: ele instala as dependências e liga o servidor pelo Python, sem executável. Os comandos abaixo são para o programa já compilado.
+> Baixou o código pelo GitHub? Siga o `AGENTS.md` da raiz: ele instala as dependências e liga o servidor pelo Python, sem executável. Os comandos abaixo são para o programa já compilado.
 
 O servidor é o arquivo `savepoint-mcp.exe`, na mesma pasta do `Save Point Studio.exe`. Ele roda no computador do artista, por stdio, sem argumentos, sem conta e sem chave.
 
@@ -25,10 +25,18 @@ codex mcp add save-point-studio -- "C:\CAMINHO\savepoint-mcp.exe"
 **Claude Code**
 
 ```powershell
-claude mcp add save-point-studio -- "C:\CAMINHO\savepoint-mcp.exe"
+claude mcp add --scope user save-point-studio -- "C:\CAMINHO\savepoint-mcp.exe"
 ```
 
-**Outro cliente com arquivo JSON**
+**Gemini CLI**
+
+```powershell
+gemini mcp add --scope user save-point-studio "C:\CAMINHO\savepoint-mcp.exe"
+```
+
+**Antigravity:** no menu `…` do painel do agente, abra **MCP Servers → Manage MCP Servers → View raw config** e junte o bloco abaixo.
+
+**Qualquer outro cliente, por arquivo JSON**
 
 ```json
 {
@@ -51,8 +59,8 @@ O gerador de imagens vem do cliente, não do Studio. Se a sua conta não tiver u
 
 1. O artista adiciona a arte do personagem e aprova.
 2. Em **Animar → Boneco 3D de poses**, escolhe a ação, o ângulo e quantos quadros. Comece com 4 ou 6.
-3. Clica em **Pedir ao GPT** e confere a função de cada imagem: Personagem, Pose, Estilo, Objeto ou Referência.
-4. Clica em **Mandar ao GPT**. Com o aplicativo do Codex instalado, abre uma conversa nova com o texto escrito. Falta apertar Enter. Em outro cliente, cole com Ctrl+V.
+3. Clica em **Pedir a animação** e confere a função de cada imagem: Personagem, Pose, Estilo, Objeto ou Referência.
+4. Escolhe a IA em **Quem vai fazer** e manda. Codex e Claude abrem numa conversa nova com o texto escrito, e falta apertar Enter. Em outra IA ligada, o texto curto sai copiado para colar. O jeito **Manual**, que não precisa de ligação, copia o pedido inteiro, separa as imagens e recebe o resultado de volta.
 5. A IA desenha e entrega. O Studio corta a folha, alinha os quadros e cria a animação em **Para revisar**.
 6. O artista aprova, recusa ou usa **Refazer tudo**, que abre uma conversa nova com o erro apontado.
 
@@ -70,7 +78,7 @@ O gerador de imagens vem do cliente, não do Studio. Se a sua conta não tiver u
    - pés na mesma linha e mesmo tamanho em todos os quadros;
    - acabamento tão detalhado quanto o do original.
 5. Se algo falhar, corrija uma vez.
-6. Salve em PNG, sem reduzir, exatamente em `entrega_png`.
+6. Salve em PNG, sem reduzir, exatamente em `entrega_png`. Se o seu gerador não faz transparência de verdade, use fundo liso magenta `#FF00FF`, nunca xadrez. O Studio tira o magenta.
 7. Chame `entregar_arte`. A primeira chamada devolve a arte ampliada, ao lado do personagem, e ainda não cria a ficha.
 8. Olhe quadro por quadro. Se houver erro, corrija uma vez no mesmo arquivo. Chame de novo com `conferido` igual a `sim` e informe o número da ficha.
 

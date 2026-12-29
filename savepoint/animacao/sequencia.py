@@ -226,7 +226,7 @@ def jobs(lib, scope, key):
 
 def queue(lib, scope, key):
     if not shared(lib, scope):
-        raise ValueError("Vincule este projeto ao MCP.")
+        raise ValueError("Libere este projeto em Agentes e pedidos.")
     data = read(lib, scope, key)
     codes = []
     with lib.db:

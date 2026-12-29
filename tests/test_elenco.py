@@ -86,6 +86,69 @@ class Cast(unittest.TestCase):
             "Astro • andar", piece(*(body((48, 44), 40, d) for d in (0, 1, 2, 1))), ("Astro", "Andar", "Direita")
         )
 
+    def test_folder_per_character(self):
+        app = studio.application()
+        self.hero()
+        run = self.put("Astro • correr", piece(body(), body(dx=1)), state="Em revisão")
+        self.put("Astronauta", piece(body()))
+        loose = self.put("Lia", piece(body(color="#A03060")))
+        self.lib.edit(loose, dict(title="Lia", category="Personagem", notes="", state="Aprovado"))
+        w = studio.Studio(self.lib)
+        self.addCleanup(w.close)
+        w.load(self.p)
+        w.go("Personagens")
+        self.assertEqual([i["title"] for i in w.visible_cards], ["Astro", "Lia"])
+        self.assertIn("3 fichas  •  1 para revisar", w.visible_cards[0]["category"])
+        self.assertIsNone(w.key)
+        w.choose(w.visible_cards[0]["id"])
+        app.processEvents()
+        self.assertEqual([i["id"] for i in w.visible_cards], [self.still, self.walk, run])
+        self.assertFalse(w.trail.isHidden())
+        # Aprovar dentro da pasta não sai dela.
+        w.choose(run)
+        w.decide(next(i for i in w.items if i["id"] == run), "Aprovado")
+        self.assertEqual((w.section(), w.person, w.key), ("Personagens", "Astro", run))
+        w.query.setText("andar")
+        self.assertEqual([i["id"] for i in w.visible_cards], [self.walk])
+        w.open_person(None)
+        self.assertEqual((w.query.text(), len(w.visible_cards)), ("", 2))
+        w.load(self.lib.create("Vazio", ""))
+        self.assertIsNone(w.person)
+        w.go("Personagens")
+        self.assertTrue(w.trail.isHidden())
+
+    def test_holding_the_arrow(self):
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+        from PySide6.QtWidgets import QStyle, QStyleOptionSpinBox
+        from savepoint.animacao import jogo
+
+        studio.application()
+        self.hero()
+        self.lib.save_game(self.p, dict(kind="Isométrico", width=640, height=360, tall=64, ways="8 direções"))
+        d = jogo.Trial(None, self.lib, self.p, exportar.Pack(self.lib, "Astro", self.lib.members(self.p), True))
+        self.addCleanup(d.deleteLater)
+        d.show()
+        d.fitted.setChecked(True)
+        box, left = d.tall, Qt.MouseButton.LeftButton
+        opt = QStyleOptionSpinBox()
+        box.initStyleOption(opt)
+        spot = lambda sub: box.style().subControlRect(QStyle.ComplexControl.CC_SpinBox, opt, sub, box).center()
+        up, down = spot(QStyle.SubControl.SC_SpinBoxUp), spot(QStyle.SubControl.SC_SpinBoxDown)
+        start = box.value()
+        QTest.mouseClick(box, left, pos=up)
+        QTest.qWait(500)
+        self.assertEqual(box.value(), start + 1)
+        QTest.mousePress(box, left, pos=down)
+        QTest.qWait(1200)
+        QTest.mouseRelease(box, left, pos=down)
+        stopped = box.value()
+        self.assertLess(stopped, start - 3)
+        QTest.qWait(300)
+        self.assertEqual(box.value(), stopped)
+        d.timer.stop()
+        d.close()
+
     def test_members_follow_the_card_and_the_package(self):
         self.hero()
         with self.assertRaises(ValueError):

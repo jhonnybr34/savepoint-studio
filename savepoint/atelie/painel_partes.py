@@ -57,7 +57,7 @@ class Parts(QDialog):
         main.addLayout(body, 1)
         left = QVBoxLayout()
         body.addLayout(left, 2)
-        left.addWidget(text("01   /   PARTES DA CAMADA", "eyebrow"))
+        left.addWidget(text("Partes da camada", "eyebrow"))
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.currentItemChanged.connect(self.pick)

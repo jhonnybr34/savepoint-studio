@@ -32,7 +32,7 @@ Fale em português simples e mostre o resultado em imagem.
 
 ## Personagem animado
 
-1. O artista escolhe a ação em **Animar → Boneco 3D de poses** e clica em **Pedir ao GPT**.
+1. O artista escolhe a ação em **Animar → Boneco 3D de poses** e clica em **Pedir a animação**.
 2. `consultar_pedido` traz a guia, o personagem e a lista de qual perna está à frente. O gerador visual devolve todos os quadros numa imagem só, na grade pedida, com `entregar_arte`. Detalhes em `docs/GUIA-PARA-IA.md`.
 3. A folha é só o rascunho da pose. Em **Passar a limpo**, cada quadro vira um pedido próprio, em tamanho cheio: pose do rascunho, acabamento da arte aprovada. Um quadro aprovado primeiro, depois os outros, e por fim os desenhos do meio. **Ajustar pixels** é só para quem quer pixel art; arte pintada perde detalhe.
 4. Se sair errado, o artista usa **Refazer tudo**, que abre outra conversa. Não use intermediário automático entre poses diferentes.
