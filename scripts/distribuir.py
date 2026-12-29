@@ -58,15 +58,7 @@ def notices():
             "OpenCV-thirdparty.txt",
         ),
         ("Pillow", "/licenses/license", "Pillow.txt"),
-        ("onnxruntime", "onnxruntime/license", "onnxruntime.txt"),
-        (
-            "onnxruntime",
-            "onnxruntime/thirdpartynotices.txt",
-            "onnxruntime-thirdparty.txt",
-        ),
         ("numpy", ".dist-info/licenses/license.txt", "NumPy.txt"),
-        ("flatbuffers", ".dist-info/licenses/license", "flatbuffers.txt"),
-        ("protobuf", ".dist-info/license", "protobuf.txt"),
     ]:
         entries = data(package, suffix)
         if not entries:

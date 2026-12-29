@@ -1,7 +1,6 @@
 import sys
 import time
 from savepoint.widgets import run_job, warn, confirm, fit, safe, thumb, Empty
-from savepoint.ia import visao
 from PySide6.QtWidgets import QProxyStyle, QTextBrowser, QMenu, QInputDialog, QTabBar, QCheckBox
 from PySide6.QtGui import QDesktopServices, QShortcut
 from PySide6.QtCore import QUrl
@@ -40,6 +39,7 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QPlainTextEdit,
 )
+from savepoint import registro
 from savepoint.versao import VERSION
 from savepoint.biblioteca.memoria import Library, ESTUDOS, PESSOAL, ESTADOS, search_key, MAX_IMAGE
 
@@ -345,7 +345,6 @@ class Studio(QMainWindow):
         self.scope = ESTUDOS
         self.narrow = False
         self.key = self.similar = None
-        self.scores = {}
         self.page_size = 24
         self.shown = self.page_size
         self.compact = False
@@ -568,7 +567,7 @@ class Studio(QMainWindow):
             ("Imagens…", self.images, "imagem"),
             ("Nota…", self.note, "nota"),
         ]
-        more = [("Buscar imagem por descrição…", self.semantic, "buscar")]
+        more = []
         if self.scope == PESSOAL:
             bring.append(("Estudos em texto…", self.markdown, "livro"))
             more.append(("Tutoriais pessoais…", self.catalog, "video"))
@@ -970,7 +969,7 @@ class Studio(QMainWindow):
                 rows.setCurrentRow(0)
             else:
                 empty = QListWidgetItem(
-                    "Nada com esse nome. Tente outra palavra ou procure pela imagem."
+                    "Nada com esse nome. Tente outra palavra."
                 )
                 empty.setFlags(Qt.ItemFlag.NoItemFlags)
                 rows.addItem(empty)
@@ -982,47 +981,10 @@ class Studio(QMainWindow):
         kind.currentIndexChanged.connect(search)
         rows.itemDoubleClicked.connect(lambda *_: d.accept())
 
-        def visual_search():
-            prompt = q.text().strip()
-            if not prompt:
-                return warn(d, "Descreva a imagem que deseja encontrar.")
-            if not visao.ready() and not self.get_clip():
-                return
-            scopes = {
-                0: "Minha biblioteca",
-                **{p["id"]: p["name"] for p in self.lib.projects()},
-            }
-            cards = [
-                i
-                for scope in scopes
-                if where.currentData() in (None, scope)
-                for i in self.lib.items(scope)
-                if i["thumb"]
-            ]
-            if not cards:
-                return warn(d, "Nenhuma imagem no destino escolhido.")
-            scores = run_job(
-                d,
-                "Comparando imagens locais…",
-                lambda: visao.rank(self.lib.root, cards, prompt),
-            )
-            rows.clear()
-            for it in sorted(cards, key=lambda i: -scores[i["id"]])[:100]:
-                row = QListWidgetItem(
-                    thumb(pix(it["thumb"])),
-                    f"{scopes[it['scope']]}   /   {it['title']}   •   semelhança visual",
-                )
-                row.setData(Qt.ItemDataRole.UserRole, (it["scope"], it["id"]))
-                rows.addItem(row)
-            rows.setCurrentRow(0)
-
-        looks = button("Procurar pelo que aparece na imagem", visual_search)
-        looks.setToolTip("Acha a arte pelo desenho, mesmo com outro nome. Roda neste computador.")
         go = button("Abrir", d.accept, "primary")
         # Enter no campo busca. Sem isto, o Qt aciona o primeiro botão da janela.
-        for b in (looks, go):
-            b.setAutoDefault(False)
-        layout.addLayout(line(looks, None, go))
+        go.setAutoDefault(False)
+        layout.addLayout(line(None, go))
         search()
         if (
             d.exec()
@@ -1059,46 +1021,6 @@ class Studio(QMainWindow):
         # Numa janela alta pode não haver rolagem ainda.
         if self.shown < total:
             QTimer.singleShot(0, lambda: self.near_end(self.scroller.verticalScrollBar().value()))
-
-    def get_clip(self):
-        if not confirm(
-            self,
-            "Busca de conteúdo",
-            "Para achar imagens pela descrição, o Studio baixa uma vez um arquivo de 156 MB, do site Hugging Face. Suas imagens não são enviadas.",
-        ):
-            return False
-        return run_job(
-            self, "Instalando e verificando os arquivos do modelo…", visao.install
-        )
-
-    def semantic(self, item=None):
-        if not any(i["thumb"] for i in self.items):
-            return warn(self, "Adicione ao menos uma imagem para buscar por conteúdo.")
-        if not visao.ready() and not self.get_clip():
-            return
-        prompt = None
-        if not item:
-            prompt, ok = QInputDialog.getText(
-                self,
-                "Buscar por conteúdo",
-                "Assunto em português ou inglês",
-                text=self.query.text(),
-            )
-            if not ok or not prompt.strip():
-                return
-        thumb = item["thumb"] if item else None
-        scores = run_job(
-            self,
-            "Comparando as referências no computador…",
-            lambda: visao.rank(self.lib.root, self.items, prompt, thumb),
-        )
-        self.query.clear()
-        self.status.setCurrentIndex(0)
-        self.db_version = self.lib.db.execute("PRAGMA data_version").fetchone()[0]
-        self.scores = scores
-        self.key = None
-        self.similar = None
-        self.filter()
 
     def help(self):
         from savepoint.tutorial import open_tutorial
@@ -1154,11 +1076,6 @@ class Studio(QMainWindow):
             QApplication.clipboard().setText(resources.agent_guide(False))
             info.setText("Guia para enviar copiado. Ele não leva seu nome de usuário nem suas pastas.")
 
-        def install():
-            if self.get_clip():
-                find.setText("Verificar busca")
-                info.setText("Busca por descrição pronta.")
-
         block(
             "Ligar a sua IA",
             "Ligada, ela lê o pedido e devolve a arte aqui sozinha. É uma vez só. Dá para usar sem ligar, no jeito manual.",
@@ -1171,13 +1088,6 @@ class Studio(QMainWindow):
                 "Só projetos que você liberou, e neles só o estilo, os pedidos e as fichas aprovadas.",
                 button("Agentes e pedidos", lambda: (d.accept(), self.agents())),
             )
-        find = button("Verificar busca" if visao.ready() else "Instalar busca (156 MB)", install)
-        block(
-            "Buscar imagem pela descrição",
-            "Opcional. Ache uma arte escrevendo “espada azul”, mesmo que o nome da ficha seja outro. "
-            "O download é feito uma vez e suas imagens não saem do computador.",
-            find,
-        )
         settings = atualizar.Settings(self.lib.root)
         auto = QCheckBox("Procurar sozinho uma vez por dia")
         auto.setChecked(settings.read()["auto"])
@@ -1196,6 +1106,11 @@ class Studio(QMainWindow):
                 lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.lib.root))),
                 "", "projeto",
             ),
+        )
+        block(
+            "Deu problema?",
+            "O Studio anota sozinho os erros e travamentos num arquivo deste computador e não envia nada. Se pedir ajuda, mande esse arquivo.",
+            button("Abrir registro de erros", lambda: registro.show(self.lib.root), "", "nota"),
         )
         lay.addWidget(info)
         row = box(horizontal=True)
@@ -1308,7 +1223,6 @@ class Studio(QMainWindow):
         if self.scope != scope:
             self.person = None
         self.scope, self.key, self.similar = scope, focus, None
-        self.scores = {}
         self.shown = self.page_size
         self.db_version = self.lib.db.execute("PRAGMA data_version").fetchone()[0]
         self.navigation()
@@ -1460,7 +1374,7 @@ class Studio(QMainWindow):
 
     def open_person(self, name):
         self.person, self.key = name, None
-        self.scores, self.similar = {}, None
+        self.similar = None
         self.query.blockSignals(True)
         self.query.clear()
         self.query.blockSignals(False)
@@ -1484,7 +1398,6 @@ class Studio(QMainWindow):
 
     def switch_section(self, *args):
         self.person = None
-        self.scores = {}
         self.similar = None
         self.bycat.setCurrentIndex(0)
         self.status.setCurrentIndex(0)
@@ -1494,7 +1407,7 @@ class Studio(QMainWindow):
         self.shown = self.page_size
         words = search_key(self.query.text()).split()
         people = self.section() == "Personagens"
-        shelf = people and not self.person and not self.scores and not self.similar
+        shelf = people and not self.person and not self.similar
         self.trail.setVisible(bool(people and self.person))
         self.who.setText(self.person or "")
         self.visible_cards = [
@@ -1526,12 +1439,7 @@ class Studio(QMainWindow):
                 for w in words
             )
         ]
-        if self.scores:
-            self.visible_cards = [
-                i for i in self.visible_cards if i["id"] in self.scores
-            ]
-            self.visible_cards.sort(key=lambda r: -self.scores[r["id"]])
-        elif self.similar:
+        if self.similar:
             self.visible_cards = [i for i in self.visible_cards if i["signature"]]
             self.visible_cards.sort(
                 key=lambda i: sum(
@@ -1544,9 +1452,7 @@ class Studio(QMainWindow):
         many = {"personagem": "personagens", "ficha": "fichas"}[kind]
         self.counter.setText(f"{len(self.visible_cards)} {kind if len(self.visible_cards) == 1 else many}")
         self.hint.setText(
-            "Semelhança por assunto"
-            if self.scores
-            else "Por cor e composição"
+            "Por cor e composição"
             if self.similar
             else "Imagens e notas deste projeto vão no pacote."
             if self.scope > 0
@@ -1585,7 +1491,7 @@ class Studio(QMainWindow):
                 self.grid.addWidget(button(f"{name}\n{tip}", fn, "step", image), n, 0, 1, self.cols)
 
     def choose(self, k):
-        folder = next((i for i in self.visible_cards if i["id"] == k and i["purpose"] == "Personagem"), None)
+        folder = next((i for i in self.visible_cards if i["id"] == k and i.get("purpose") == "Personagem"), None)
         if folder:
             # Depois do clique: abrir a pasta apaga o cartão clicado.
             QTimer.singleShot(0, lambda: self.open_person(folder["title"]))
@@ -1605,7 +1511,7 @@ class Studio(QMainWindow):
         self.clear(self.side)
         add = self.side.addWidget
         it = next((i for i in self.visible_cards if i["id"] == self.key), None)
-        if self.similar or self.scores:
+        if self.similar:
             add(button("Limpar busca visual", self.reset_sort))
         if not it:
             shelf = self.section() == "Personagens" and not self.person and self.folders
@@ -1732,8 +1638,6 @@ class Studio(QMainWindow):
             return
         extra = []
         if it["thumb"]:
-            from savepoint.ia.painel_preparo import open_prepare
-
             extra = [("Passar para letras…", partial(self.letters, it), "letras"), ("Linha do tempo…", partial(self.start_editor, it, True), "quadros")]
             if self.scope > 0 and it["state"] == "Aprovado":
                 extra.append(("Planejar animação por texto…", lambda: show_motion(self, it), "nota"))
@@ -1742,8 +1646,6 @@ class Studio(QMainWindow):
             extra += [
                 None,
                 ("Achar cores parecidas", partial(self.visual, it), "buscar"),
-                ("Achar arte parecida", partial(self.semantic, it), "buscar"),
-                ("Detectar juntas (experimental)…", partial(open_prepare, self, it), "pessoa"),
                 None,
             ]
         row = box(horizontal=True, space=4)
@@ -1873,7 +1775,6 @@ class Studio(QMainWindow):
         previa.ImageView(self, item["title"], pix(self.lib.original(item["id"]))).exec()
 
     def visual(self, item):
-        self.scores = {}
         self.similar = item["signature"]
         self.filter()
         if len(self.visible_cards) < 2:
@@ -1881,7 +1782,6 @@ class Studio(QMainWindow):
 
     def reset_sort(self):
         self.similar = None
-        self.scores = {}
         self.filter()
 
     def new_project(self, key=None):
@@ -2043,39 +1943,9 @@ class Studio(QMainWindow):
         )
         if not files:
             return
-        from savepoint.biblioteca.importar_estudos import sections
+        from savepoint.biblioteca.importar_estudos import import_files
 
-        known = {
-            s
-            for it in self.lib.items(0)
-            if it.get("purpose") == "Estudo"
-            for s in sections(it["notes"])
-        }
-        for f in files:
-            p = Path(f)
-            content = p.read_text("utf-8-sig").strip()
-            for n, part in enumerate(sections(content), 1):
-                if part in known:
-                    continue
-                known.add(part)
-                name = (
-                    p.stem[:75]
-                    + " · "
-                    + (
-                        part.splitlines()[0].strip("# ")
-                        if part.startswith("#")
-                        else str(n)
-                    )
-                )[:160]
-                self.lib.add(
-                    PESSOAL,
-                    dict(
-                        title=name,
-                        category="Estudos",
-                        notes=part,
-                        state="Referência",
-                    ),
-                )
+        import_files([Path(f) for f in files], self.lib)
         self.load(PESSOAL)
         self.sections.setCurrentIndex(2)
 
@@ -2170,9 +2040,10 @@ if __name__ == "__main__":
         sys.exit(int("erro" in results or not all(results.values())))
 
     def problem(t, v, tb):
+        registro.note("erro", error=v)
         warn(
             QApplication.activeModalWidget(),
-            f"Não foi possível concluir a operação.\n{v}",
+            f"Não foi possível concluir a operação.\n{v}\n\nO erro foi anotado em Conexões → Abrir registro de erros.",
         )
 
     sys.excepthook = problem
@@ -2181,7 +2052,13 @@ if __name__ == "__main__":
     place = atualizar.home()
     if place:
         atualizar.tidy(place)
-    main = Studio(Library())
+    from savepoint.biblioteca.pasta import reunite
+
+    lib = Library()
+    registro.start(lib.root, "Studio")
+    registro.unfinished(lib.root)
+    main = Studio(lib)
+    split = reunite()
     mark = main.mark = atualizar.Alone(main.lib.root)
     recent = main.lib.db.execute(
         "SELECT scope FROM cards WHERE scope>0 ORDER BY id DESC LIMIT 1"
@@ -2197,6 +2074,10 @@ if __name__ == "__main__":
         main.show_version("pronta", waiting["version"])
     if place and atualizar.Settings(main.lib.root).due():
         QTimer.singleShot(6000, main, main.look_for_version)
+    if split:
+        registro.note("pasta separada", "A IA lê outra cópia dos dados: " + ", ".join(map(str, split)))
+        QTimer.singleShot(900, main, lambda: warn(main, "A sua IA está lendo outra cópia dos dados e não vai achar os pedidos daqui.\n\n"
+            "Feche o programa da IA por completo, abra o Studio de novo e depois a IA."))
     code = app.exec()
     # Fechou no meio do download: ele recomeça na próxima vez.
     atualizar.stop = True
@@ -2204,6 +2085,7 @@ if __name__ == "__main__":
     if place and not busy and mark.alone():
         atualizar.apply(place)
     mark.close()
+    registro.stop()
     if getattr(main, "restart", False):
         from PySide6.QtCore import QProcess
 

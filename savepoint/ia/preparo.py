@@ -1,71 +1,10 @@
 """Análise local da composição. Os cálculos em baixa resolução não substituem os pixels originais."""
 
-from functools import lru_cache
-import hashlib, os, urllib.request, tempfile
 import numpy as np
 import cv2
 from PIL import Image, ImageChops
-from savepoint.biblioteca.memoria import folder
 from savepoint.atelie.arte import Piece, check_size
 from savepoint.atelie import partes
-
-MODELS = {
-    "pose.onnx": (
-        "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/pose_estimation_mediapipe/pose_estimation_mediapipe_2023mar.onnx",
-        "9d89c599319a18fb7d2e28451a883476164543182bafca5f09eb2cf767ed2f3f",
-    ),
-    "roupas.onnx": (
-        "https://huggingface.co/Xenova/segformer_b2_clothes/resolve/cb6ac44e641faa309f29561c1afe08d87ef52631/onnx/model_quantized.onnx",
-        "2b18fbdd196a7ee12702c2fceaa6f812fe70d1154573a43bd62667b9157ee48d",
-    ),
-}
-
-
-def path(name):
-    return folder() / "modelos" / "preparo" / name
-
-
-def ready():
-    return all(path(k).is_file() for k in MODELS)
-
-
-def install():
-    for k, (url, digest) in MODELS.items():
-        dest = path(k)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        if dest.is_file() and hashlib.sha256(dest.read_bytes()).hexdigest() == digest:
-            continue
-        with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as f:
-            tmp = f.name
-        try:
-            with urllib.request.urlopen(url, timeout=90) as resp:
-                data = resp.read(30000001)
-            if hashlib.sha256(data).hexdigest() != digest:
-                raise ValueError("O modelo não passou na verificação.")
-            with open(tmp, "wb") as f:
-                f.write(data)
-            os.replace(tmp, dest)
-        finally:
-            if os.path.exists(tmp):
-                os.unlink(tmp)
-
-
-@lru_cache(maxsize=2)
-def session(name, filename):
-    import onnxruntime as ort
-
-    file = path(name)
-    if str(file) != filename or hashlib.sha256(file.read_bytes()).hexdigest() != MODELS[name][1]:
-        raise ValueError("Modelo inválido. Reinstale os modelos de preparação.")
-    opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 3
-    return ort.InferenceSession(filename, sess_options=opts, providers=["CPUExecutionProvider"])
-
-
-def infer(name, x):
-    s = session(name, str(path(name)))
-    return s.run(None, {s.get_inputs()[0].name: x})
-
 
 def rgb_count(im):
     pix = np.asarray(im)
@@ -184,26 +123,6 @@ def map_image(im, recipe):
     return indexed(m, recipe["palette"]) if recipe["palette"] else m
 
 
-LABELS = [
-    "Fundo",
-    "Chapéu",
-    "Cabelo",
-    "Óculos",
-    "Roupa superior",
-    "Saia",
-    "Calça",
-    "Vestido",
-    "Cinto",
-    "Sapato E",
-    "Sapato D",
-    "Rosto",
-    "Perna E",
-    "Perna D",
-    "Braço E",
-    "Braço D",
-    "Bolsa",
-    "Cachecol",
-]
 JOINTS = {
     0: "Nariz",
     11: "Ombro E",
@@ -219,152 +138,31 @@ JOINTS = {
     27: "Tornozelo E",
     28: "Tornozelo D",
 }
-BONES = [
-    (11, 12),
-    (11, 13),
-    (13, 15),
-    (12, 14),
-    (14, 16),
-    (11, 23),
-    (12, 24),
-    (23, 24),
-    (23, 25),
-    (25, 27),
-    (24, 26),
-    (26, 28),
-    (0, 11),
-    (0, 12),
-]
-
-
-def analyze(im):
-    rgb = Image.new("RGB", im.size, "white")
-    rgb.paste(im, mask=im)
-    size = max(im.size)
-    # Normalização quadrada sem alocar uma tela intermediária gigante.
-    scale = 256 / size
-    backed = Image.new("RGB", im.size, (25, 25, 25))
-    backed.paste(im, mask=im)
-    small = backed.resize(tuple(max(1, round(v * scale)) for v in im.size))
-    pad = Image.new("RGB", (256, 256), (25, 25, 25))
-    offset = tuple((256 - v) // 2 for v in small.size)
-    pad.paste(small, offset)
-    pred = infer("pose.onnx", np.float32(pad)[None] / 255)
-    score = float(pred[1].ravel()[0])
-    points = {}
-    if score >= 0.55:
-        for i, (x, y, z, visible, presence) in enumerate(pred[0].reshape(-1, 5)[:33]):
-            px, py = (np.array([x, y]) - offset) / scale
-            if presence >= 0 and visible >= -1 and 0 <= px < im.width and 0 <= py < im.height:
-                points[i] = (
-                    min(im.width - 1, round(float(px))),
-                    min(im.height - 1, round(float(py))),
-                )
-    # Projete juntas externas para a região opaca mais próxima, sem saltar entre membros distantes.
-    alpha = np.asarray(im.getchannel("A"))
-    radius = max(1, round(size * 0.085))
-    for j, (x, y) in list(points.items()):
-        if alpha[y, x] >= 128:
-            continue
-        l, t = max(0, x - radius), max(0, y - radius)
-        yy, xx = np.where(alpha[t : y + radius + 1, l : x + radius + 1] >= 128)
-        if not len(xx):
-            del points[j]
-            continue
-        dist = (xx + l - x) ** 2 + (yy + t - y) ** 2
-        at = dist.argmin()
-        if dist[at] <= radius * radius:
-            points[j] = (int(xx[at] + l), int(yy[at] + t))
-        else:
-            del points[j]
-    if len(set(points) & set(JOINTS)) < 7:
-        points = {}
-    x = (
-        np.float32(rgb.resize((512, 512), Image.Resampling.BILINEAR)) / 255 - [0.485, 0.456, 0.406]
-    ) / [0.229, 0.224, 0.225]
-    logits = infer("roupas.onnx", x.transpose(2, 0, 1).astype("float32")[None])[0][0]
-    labels = logits.argmax(0).astype("uint8")
-    return points, labels, score
-
-
-def regions(im, joints, labels):
-    # Coordenadas dos membros por distância aos segmentos sugeridos pelo modelo.
+def regions(im):
+    """Separa o que a transparência já separa: cada pedaço solto vira uma região."""
     w, h = im.size
     ratio = min(1, 640 / max(w, h))
-    W, H = max(1, round(w * ratio)), max(1, round(h * ratio))
-    alpha = np.asarray(im.getchannel("A").resize((W, H)))
+    size = max(1, round(w * ratio)), max(1, round(h * ratio))
+    alpha = np.asarray(im.getchannel("A").resize(size))
     valid = alpha > 24
     if not valid.any():
         valid = alpha > 0
-    yy, xx = np.mgrid[:H, :W].astype(np.float32)
-    xx *= w / W
-    yy *= h / H
-    best = np.full((H, W), 100.0, np.float32)
-    ids = np.zeros((H, W), np.uint8)
+    ids = np.zeros(valid.shape, np.uint8)
     zones = ["Outras áreas"]
-
-    def segment(name, a, b, r):
-        if a is None or b is None:
-            return
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        t = np.clip(((xx - a[0]) * dx + (yy - a[1]) * dy) / max(1, dx * dx + dy * dy), 0, 1)
-        dist = ((xx - a[0] - t * dx) ** 2 + (yy - a[1] - t * dy) ** 2) / (r * r)
-        keep = (dist < best) & (dist < 1.0)
-        ids[keep] = len(zones)
-        best[keep] = dist[keep]
-        zones.append(name)
-
-    if joints:
-
-        def center(i, j):
-            if i in joints and j in joints:
-                return np.mean([joints[i], joints[j]], axis=0)
-
-        span = max(1, max(v[1] for v in joints.values()) - min(v[1] for v in joints.values()))
-        segment("Tronco", center(11, 12), center(23, 24), 0.24 * span)
-        for side, k in (("E", 0), ("D", 1)):
-            for title, i, j, r in [
-                ("Braço", 11, 13, 0.117),
-                ("Antebraço", 13, 15, 0.091),
-                ("Mão", 15, 19, 0.083),
-                ("Coxa", 23, 25, 0.146),
-                ("Canela", 25, 27, 0.12),
-                ("Pé", 27, 31, 0.1),
-            ]:
-                segment(title + " " + side, joints.get(i + k), joints.get(j + k), r * span)
-        face = center(7, 8)
-        if face is None:
-            face = joints.get(0)
-        segment("Cabeça", face, joints.get(0), 0.233 * span)
-    if labels is not None:
-        parsed = cv2.resize(labels, (W, H), interpolation=cv2.INTER_NEAREST)
-        for j in range(1, 18):
-            keep = (parsed == j) & ((ids == 0) if joints else valid)
-            if j in [1, 2, 3, 8, 16, 17]:
-                keep = parsed == j
-            if keep.any():
-                ids[keep] = len(zones)
-                zones.append("Vestuário • " + LABELS[j] if joints else LABELS[j])
-    if not joints and labels is None:
-        # Componentes separados por transparência, úteis também para objetos sem esqueleto.
-        num, components, stats, _ = cv2.connectedComponentsWithStats(valid.astype("uint8"))
-        for j in sorted(range(1, num), key=lambda i: -stats[i, 4])[:24]:
-            if stats[j, 4] > valid.sum() * 0.002:
-                ids[components == j] = len(zones)
-                zones.append(f"Componente {len(zones)}")
-    minimum = max(1, int(valid.sum() * 0.002))
-    for i in range(1, len(zones)):
-        if ((ids == i) & valid).sum() < minimum:
-            ids[ids == i] = 0
+    num, components, stats, _ = cv2.connectedComponentsWithStats(valid.astype("uint8"))
+    for j in sorted(range(1, num), key=lambda i: -stats[i, 4])[:24]:
+        if stats[j, 4] > valid.sum() * 0.002:
+            ids[components == j] = len(zones)
+            zones.append(f"Componente {len(zones)}")
     return ids, zones
 
 
-def structure(im, info, points, labels, score):
+def structure(im, info):
     doc = Piece(im)
     frame = doc.frames[0]
     alpha = im.getchannel("A").point(lambda a: 255 if a else 0)
     root = partes.add(frame, 0, "Figura", alpha.getbbox(), alpha)
-    ids, zones = regions(im, points, labels)
+    ids, zones = regions(im)
     for k, name in enumerate(zones):
         if not (ids == k).any():
             continue
@@ -376,17 +174,16 @@ def structure(im, info, points, labels, score):
             partes.add(frame, 0, name, mask.getbbox(), mask, root.id)
     doc.prep = dict(
         info,
-        points={str(k): list(pt) for k, pt in points.items()},
-        pose_score=score,
+        points={},
+        pose_score=0,
         native=list(im.size),
     )
     return doc
 
 
-def prepare(im, models=True, size=None, n=None):
+def prepare(im, size=None, n=None):
     helper, info = choose(im, size, n)
-    points, labels, score = analyze(im) if models else ({}, None, 0)
-    return structure(im, info, points, labels, score), helper, labels
+    return structure(im, info), helper
 
 
 def validate(info, size):
@@ -485,7 +282,7 @@ def paint_map(raw, small, mask, valid, rect, changes):
 def save(lib, scope, title, doc, notes=""):
     info = doc.prep
     n = len(doc.frames[0].parts) - 1
-    text = f"Preparação local • {n} regiões sugeridas. Mapa {info['size'][0]} × {info['size'][1]} • {info['colors']} cores RGB. Confira as máscaras e as articulações antes de aprovar."
+    text = f"Preparação local • {n} regiões sugeridas. Mapa {info['size'][0]} × {info['size'][1]} • {info['colors']} cores RGB. Confira as máscaras antes de aprovar."
     return lib.save_piece(
         scope,
         dict(

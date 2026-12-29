@@ -6,9 +6,11 @@ import sys
 
 from PIL import Image
 
+from savepoint import registro
 from savepoint.versao import VERSION
 from savepoint.ia.direcao import approved_card, deliver_grid, request_image, request_letters, request_info, request_sheet, sheet_image, deliver, handed, intake, rank_cards, shared
-from savepoint.biblioteca.memoria import Library
+from savepoint.biblioteca.memoria import Library, folder
+from savepoint.biblioteca.pasta import OPEN_FIRST, reunite
 
 TOOLS = []
 
@@ -338,7 +340,8 @@ def handle(lib, msg):
     if method == "initialize":
         from savepoint.ia import outra
 
-        outra.met(lib, (params.get("clientInfo") or {}).get("name"))
+        if lib is not None:
+            outra.met(lib, (params.get("clientInfo") or {}).get("name"))
         version = params.get("protocolVersion")
         if version not in ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]:
             version = "2025-11-25"
@@ -353,8 +356,11 @@ def handle(lib, msg):
         response["result"] = {"tools": TOOLS}
     elif method == "tools/call":
         try:
+            if lib is None:
+                raise ValueError(OPEN_FIRST)
             response["result"] = {"content": invoke(lib, params["name"], params.get("arguments", {}))}
         except Exception as exc:
+            registro.note(f"ferramenta {str(params.get('name'))[:60]}", error=exc)
             response["result"] = {"isError": True, "content": [content(str(exc)[:500])]}
     else:
         response["error"] = {"code": -32601, "message": "Método desconhecido"}
@@ -372,13 +378,32 @@ def warm():
     Image.init()
 
 
+def opened():
+    """Biblioteca do Studio, ou None. A ligação nunca cria a pasta: o Windows poderia guardar tudo só para a IA."""
+    return Library() if (folder() / "memoria.sqlite3").exists() else None
+
+
 def main():
+    if sys.stdin is not None and sys.stdin.isatty():
+        # Aberto com dois cliques. Quem abre este arquivo é a IA, então explica e espera.
+        print("\n  Este arquivo é a ligação com a IA. Ela abre sozinha quando precisa.")
+        print("  Para usar o programa, abra o Save Point Studio.exe, nesta mesma pasta.\n")
+        input("  Aperte Enter para fechar. ")
+        return
     warm()
-    lib = Library()
+    split, lib, late = reunite(), None, False
     for raw in sys.stdin.buffer:
         try:
+            if lib is None and (lib := opened()) is not None:
+                registro.start(lib.root, "Ligação")
+                if late:
+                    registro.note("pasta não encontrada", "A IA chamou antes de o Studio criar os dados.")
+                if split:
+                    registro.note("pasta separada", "A IA lê outra cópia dos dados: " + ", ".join(map(str, split)))
+            late = late or lib is None
             result = handle(lib, json.loads(raw))
-        except Exception:
+        except Exception as exc:
+            registro.note("mensagem inválida da IA", error=exc)
             result = dict(jsonrpc="2.0", id=None, error={"code": -32700, "message": "Solicitação inválida"})
         if result is not None:
             sys.stdout.buffer.write(json.dumps(result, ensure_ascii=False).encode() + b"\n")

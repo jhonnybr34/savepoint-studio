@@ -223,25 +223,14 @@ class Atelie(unittest.TestCase):
         with patch.object(QDialog, "exec", lambda dialog: 0):
             d.review()
 
-    def test_cutout_safety(self):
-        from savepoint.atelie.mesa import safe_cutout
-
+    def test_cutout_layer(self):
         d = self.d
         original = Image.new("RGBA", (500, 500), "red")
         d.import_layer(original, "Teste")
         d.new_layer()
         d.stack.setCurrentRow(1)
-        with self.assertRaises(ValueError):
-            safe_cutout(original, None, None, lambda im: blank(im.size))
-
-        def half(im):
-            result = im.copy()
-            result.paste((0, 0, 0, 0), (0, 0, 100, 100))
-            return result
-
-        result = safe_cutout(original, (50, 50, 400, 400), None, half)
-        self.assertEqual(result.getpixel((1, 1)), original.getpixel((1, 1)))
-        self.assertEqual(result.getpixel((55, 55))[3], 0)
+        result = original.copy()
+        result.paste((0, 0, 0, 0), (50, 50, 150, 150))
         d.insert_cutout(result)
         self.assertFalse(d.doc.visible[1])
         self.assertEqual(d.layer, 2)

@@ -14,7 +14,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtGui import QColor
 import numpy as np
 from savepoint import studio
-from savepoint.ia import visao
 from savepoint.atelie import editor
 from savepoint.ia import gerador
 from savepoint.ia import criacao
@@ -346,6 +345,8 @@ class Local(unittest.TestCase):
                 params=dict(name="buscar_estudos", arguments={"assunto": "asas"}),
             ),
         ]
+        # O Studio já foi aberto uma vez: a ligação não cria os dados sozinha.
+        Library(Path(env["LOCALAPPDATA"]) / "Save Point Studio").db.close()
         args = [sys.executable, "-m", "savepoint.ponte"]
         data = subprocess.run(
             args,
@@ -384,21 +385,6 @@ class Local(unittest.TestCase):
                 gerador.generate("Teste", "key", "modelo")
             self.assertEqual(client.request.call_count, 3)
 
-    @unittest.skipUnless(visao.ready(), "Modelo local opcional")
-    def test_clip(self):
-        im = encode(sample().render())
-        self.lib.add(self.project, note(), im)
-        self.lib.add(self.project, note(), encode(Image.new("RGBA", (25, 20), "green")))
-        arr = self.lib.items(self.project)
-        scores = visao.rank(self.root, arr, reference=arr[0]["thumb"])
-        self.assertEqual(arr[0]["id"], max(scores, key=scores.get))
-        self.assertAlmostEqual(scores[arr[0]["id"]], 1.0, places=4)
-        self.assertEqual(len(visao.rank(self.root, arr, prompt="espada")), 2)
-        self.lib.delete_project(self.project)
-        self.assertEqual(
-            self.lib.db.execute("SELECT count(*) FROM clip_vectors").fetchone()[0], 0
-        )
-
     def test_patch(self):
         from savepoint.atelie.arte import heal
 
@@ -408,16 +394,6 @@ class Local(unittest.TestCase):
         self.assertGreater(out.getpixel((12, 12))[0], 90)
         self.assertEqual(out.getpixel((12, 12))[3], 128)
         self.assertEqual(compare(out, im).getbbox(), (12, 12, 13, 13))
-
-    @unittest.skipUnless(
-        visao.location("u2netp.onnx").exists(), "Recorte opcional ausente"
-    )
-    def test_cutout(self):
-        im = Image.new("RGBA", (192, 192), "white")
-        ImageDraw.Draw(im).ellipse((22, 22, 170, 170), fill="#e35c76")
-        result = visao.cutout(im)
-        self.assertLess(result.getpixel((1, 1))[3], 20)
-        self.assertGreater(result.getpixel((96, 96))[3], 220)
 
     @unittest.skipUnless(Path("C:/Aseprite/aseprite.exe").is_file(), "Aseprite ausente")
     def test_aseprite_export(self):

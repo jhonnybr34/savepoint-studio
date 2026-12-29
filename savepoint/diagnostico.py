@@ -7,7 +7,6 @@ from PySide6.QtCore import Qt
 from PIL import Image
 
 from savepoint.atelie import arte
-from savepoint.ia import visao
 from savepoint.atelie import editor
 from savepoint.ia import criacao
 from savepoint.biblioteca.memoria import Library
@@ -92,10 +91,6 @@ def run(app, window):
             puppet.close()
             small, _ = pixels.snap([image], 16, 2)
             results["pixels"] = small[0].width < image.width and pixels.count(small[0]) <= 16
-            if visao.ready():
-                results["clip"] = len(visao.rank(b.root, saved, prompt="montanha")) == 2
-            if visao.location("u2netp.onnx").is_file():
-                results["recorte"] = visao.cutout(image).size == image.size
             ui.close()
             app.processEvents()
         finally:

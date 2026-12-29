@@ -24,25 +24,36 @@ def sections(text):
         yield current.strip()
 
 
-def import_texts(root, library):
-    seen = {(i["title"], i["notes"]) for i in library.items(PESSOAL)}
+def chunks(text, limit=12000):
+    """Junta as seções até encher uma ficha. Um texto curto vira uma ficha só."""
+    out = []
+    for part in sections(text):
+        if out and len(out[-1]) + len(part) + 2 <= limit:
+            out[-1] += "\n\n" + part
+        else:
+            out.append(part)
+    return out
+
+
+def import_files(files, library):
+    seen = {i["notes"] for i in library.items(PESSOAL)}
     count = 0
-    for f in sorted(root.glob("*.md")):
+    for f in files:
         text = f.read_text("utf-8-sig")
-        if not text.strip():
-            continue
         first = next((s.lstrip("# ").strip() for s in text.splitlines() if s.startswith("# ")), f.stem)
-        parts = list(sections(text))
+        parts = chunks(text)
         for index, notes in enumerate(parts, 1):
-            title = first[:135] + (f" · {index}/{len(parts)}" if len(parts) > 1 else "")
-            if (title, notes) in seen:
+            if notes in seen:
                 continue
-            library.add(
-                PESSOAL, dict(title=title, category="Estudos de arte", notes=notes, state="Referência")
-            )
-            seen.add((title, notes))
+            title = first[:135] + (f" · {index}/{len(parts)}" if len(parts) > 1 else "")
+            library.add(PESSOAL, dict(title=title, category="Estudos de arte", notes=notes, state="Referência"))
+            seen.add(notes)
             count += 1
     return count
+
+
+def import_texts(root, library):
+    return import_files(sorted(root.glob("*.md")), library)
 
 
 if __name__ == "__main__":

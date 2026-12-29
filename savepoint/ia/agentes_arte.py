@@ -15,7 +15,7 @@ def register(tool):
     block = dict(**ref, parte="string", lado="integer", coluna="integer", linha="integer")
     tool(
         "preparar_arte",
-        "Cria uma ficha em revisão com mapa, regiões e pontos estimados localmente. Exige modelos instalados e uma única pose.",
+        "Cria uma ficha em revisão com mapa de cores e regiões separadas por transparência. Exige uma única pose.",
         **ref,
     )
     tool(
@@ -160,12 +160,10 @@ def dispatch(lib, name, a, content, photo):
         if name == "preparar_arte":
             from savepoint.animacao.celulas_pose import grid
 
-            if not prep.ready():
-                raise ValueError("Instale os modelos no painel de preparação.")
             if len(doc.frames) != 1 or grid(doc.render()) != (1, 1):
                 raise ValueError("Selecione uma pose individual no painel.")
             from savepoint.atelie.arte import decode
-            structured, _, _ = prep.prepare(decode(row["png"]))
+            structured, _ = prep.prepare(decode(row["png"]))
             key = prep.save(lib, p, row["title"], structured, row["notes"])
             return [
                 content(

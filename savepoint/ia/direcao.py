@@ -874,7 +874,7 @@ def enqueue(lib, scope, title, prompt, ids, once=(), sheet=None, letters=None, m
 def request_info(lib, code):
     row = lib.db.execute("SELECT * FROM requests WHERE id=?", (code,)).fetchone()
     if not row or not shared(lib, row["project"]):
-        raise ValueError("Pedido encerrado, revogado ou inexistente.")
+        raise ValueError("Pedido encerrado, revogado ou inexistente. Se ele ainda aparece no Studio, feche e abra o programa da IA.")
     return row
 
 

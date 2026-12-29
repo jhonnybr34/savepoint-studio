@@ -153,9 +153,6 @@ class Library:
             CREATE TRIGGER IF NOT EXISTS drop_grants AFTER DELETE ON projects
               BEGIN DELETE FROM access WHERE project=OLD.id;
               DELETE FROM requests WHERE project=OLD.id; END;
-            CREATE TABLE IF NOT EXISTS clip_vectors(card INTEGER PRIMARY KEY,vector BLOB NOT NULL);
-            CREATE TRIGGER IF NOT EXISTS drop_vector AFTER DELETE ON cards
-              BEGIN DELETE FROM clip_vectors WHERE card=OLD.id; END;
             CREATE TABLE IF NOT EXISTS reference_sets(
               project INTEGER NOT NULL, name TEXT COLLATE NOCASE NOT NULL,
               rules TEXT NOT NULL, first INTEGER, second INTEGER, third INTEGER,

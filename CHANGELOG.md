@@ -1,5 +1,15 @@
 # Histórico
 
+## 1.0.1
+
+- **Registro de erros.** Erros, travamentos e pastas não encontradas ficam anotados sozinhos num arquivo deste computador, com o lugar do código onde aconteceram. Nada é enviado. O arquivo não leva pedidos, artes nem a sua pasta pessoal. Abra em Conexões → Abrir registro de erros.
+- **Estudos abrem com o clique.** Em Estudos universais, clicar numa ficha mostrava um aviso de erro.
+- **A IA acha os pedidos.** Se a IA era ligada antes de abrir o Studio pela primeira vez, o Windows separava os dados e ela não encontrava nenhum pedido. Agora os dois leem a mesma pasta. A cópia vazia é guardada à parte, e o Studio avisa se ainda houver outra.
+- **Boneco 3D liso.** O corpo não aparece mais quadriculado. A divisão do ombro e do quadril ficou limpa, e o contorno não sai mais dentado. A malha continua com o mesmo peso.
+- **Saíram os downloads opcionais** de IA local: procurar pela imagem, recortar assunto e detectar juntas. O programa ficou menor e não pede para baixar nada. Buscar em tudo e os recortes por cor continuam iguais.
+- **Estudos em texto** voltam inteiros. Antes, um arquivo com vários títulos virava uma ficha por título.
+- O arquivo da ligação com a IA tem outro ícone e, se for aberto com dois cliques, diz qual é o programa certo.
+
 ## 1.0.0
 
 - **Explicação em cada tela.** Na primeira vez que uma tela abre, o Studio mostra para que serve cada parte. Vale para o projeto novo, o menu Animar, cada opção dele e as outras janelas. F1 explica de novo, e em Ajuda dá para desligar ou recomeçar.

@@ -1055,40 +1055,6 @@ class Editor(Bench, QDialog):
             self.rebuild()
             self.fit()
 
-    def cutout(self):
-        if not self.writable():
-            return
-        from savepoint.ia import visao
-
-        self.stop()
-        if not self.doc.visible[self.layer]:
-            return warn(self, "Selecione uma camada visível.")
-        if not visao.location("u2netp.onnx").is_file():
-            if not confirm(
-                self,
-                "Recorte inteligente",
-                "Baixar U²-Net pequeno (4,6 MB) do repositório rembg? A sua imagem continua neste computador.",
-            ):
-                return
-            run_job(self, "Instalando o modelo local…", lambda: visao.install(cut=True))
-        from savepoint.atelie.mesa import safe_cutout
-
-        src = self.active()
-        try:
-            check_size(self.doc.size, len(self.doc.frames), len(self.doc.names) + 1)
-            cut = run_job(
-                self,
-                "Detectando o assunto no computador…",
-                lambda: safe_cutout(src, self.region, self.mask, visao.cutout),
-            )
-        except ValueError as exc:
-            return warn(
-                self,
-                str(exc)
-                + " A camada original foi mantida. Para um fundo uniforme, experimente Remover fundo por cor.",
-            )
-        self.preview("Recorte com IA", [], lambda: cut, cut=True)
-
     def cut_colors(self):
         """Recorta o detalhe da seleção tirando a cor em volta, da borda para o meio."""
         if not self.writable():

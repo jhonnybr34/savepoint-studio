@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+import sys
 from PySide6.QtCore import QEvent, Qt, QThread, QTimer
 from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
@@ -18,6 +19,8 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QProgressBar,
 )
+
+from savepoint import registro
 
 
 def text(s, style="", wrap=False):
@@ -245,6 +248,8 @@ class Empty(QLabel):
 
 
 def warn(parent, s):
+    failed = s if isinstance(s, Exception) else sys.exc_info()[1]
+    registro.note("aviso na tela", "" if failed is s else s, failed)
     message = QMessageBox(parent)
     message.setTextFormat(Qt.TextFormat.PlainText)
     message.setWindowTitle("Save Point Studio")
@@ -281,6 +286,7 @@ class Work(QThread):
         try:
             self.result = self.fn()
         except Exception as e:
+            registro.note("erro numa tarefa", error=e)
             self.error = str(e) or type(e).__name__
 
 

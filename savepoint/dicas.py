@@ -195,10 +195,6 @@ SCREENS = {
     "Preparar poses": (named("Preparar poses"), [
         tip(whole, "Poses para vídeo", "Dê dois cliques nas artes, na ordem do movimento. O Studio exporta as imagens e o texto para usar num gerador de vídeo."),
     ]),
-    "Detectar juntas": (cls("Review"), [
-        tip(field("parts"), "Partes do corpo", "O Studio tenta achar cabeça, braços e pernas. Confira e corrija antes de salvar."),
-        tip(field("submit"), "Salve a preparação", "Cria uma ficha nova em revisão. A arte original não muda."),
-    ]),
     "Dividir folha": (named("Dividir folha"), [
         tip(whole, "Separar os quadros", "Diga quantas colunas e linhas a folha tem. As linhas amarelas precisam cair entre os desenhos."),
     ]),
@@ -322,8 +318,6 @@ MENUS = {
     "Planejar animação por texto…": "Descreva o movimento e revise fase por fase.",
     "Pôr num personagem…": "Diz de quem é a arte, o que ele faz e para onde olha.",
     "Achar cores parecidas": "Ordena as fichas pelas cores mais próximas desta.",
-    "Achar arte parecida": "Procura desenhos com o mesmo assunto.",
-    "Detectar juntas (experimental)…": "Tenta separar cabeça, braços e pernas.",
     "Copiar para…": "Põe uma cópia em outro projeto.",
     "Excluir…": "Apaga esta ficha. Não tem volta.",
 }

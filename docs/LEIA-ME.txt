@@ -1,6 +1,6 @@
-SAVE POINT STUDIO    /    1.0.0    /    Windows 64 bits
+SAVE POINT STUDIO    /    1.0.1    /    Windows 64 bits
 
-O CAMINHO MAIS CURTO • 1.0.0
+O CAMINHO MAIS CURTO • 1.0.1
 
 1. Adicionar → Imagens: traga a arte do personagem e aprove.
 2. Selecione a arte e clique em Animar no boneco 3D. Escolha a ação, o ângulo e 4 ou 6 desenhos.
@@ -21,7 +21,7 @@ ONDE FICA CADA COISA
 • Adicionar: imagens e notas.
 • Aba Personagens: uma pasta para cada personagem. Entram as fichas postas nele e as que têm o nome dele no começo do título, como “Lia • correr”.
 • Desenhar: o ateliê, para quando você quiser mexer à mão.
-• Mais opções: estilo do projeto, agentes, busca por descrição, exportar e excluir.
+• Mais opções: estilo do projeto, agentes, exportar e excluir.
 O painel da direita muda conforme a ficha e destaca o próximo passo. Em Mais ficam nome e notas, linha do tempo, buscas por semelhança, cópia e exclusão.
 
 FUNÇÃO DAS IMAGENS. Cada imagem marcada tem uma função. Personagem manda no rosto, na roupa e nas cores. Pose manda só na posição. Estilo manda só no acabamento, e os objetos dela não são copiados. Objeto é algo que deve aparecer. Referência é apoio geral.
@@ -54,17 +54,11 @@ VER GRANDE. Clique na imagem do painel de detalhes. A roda do mouse aproxima, ar
 
 AJUSTAR PIXELS. Funciona com imagem e animação. Na animação, Tocar compara o movimento antes e depois. Selecione a imagem e clique em Ajustar pixels, no painel de detalhes. Escolha a paleta e clique em Ajustar. Compare antes e depois. Se o rosto perder detalhe, diminua o Tamanho do pixel e clique em Ajustar de novo. Guardar cria outra ficha em revisão. Grande fica perto do tamanho original, com pixels nítidos, para ver e enviar. Pequena é o tamanho real de jogo. Para mandar a alguém, use Salvar imagem, na própria ficha. Animação sai em GIF. A original não muda.
 
-PREPARAÇÃO AUTOMÁTICA • 0.8
+MAPA DE CORES PARA A IA
 
-Selecione a imagem e escolha Mais → Detectar juntas (experimental). Para uma folha com várias poses, escolha uma célula. A preparação considera um único quadro visível. A imagem original, as camadas e as demais poses permanecem na ficha de origem.
+Pela ligação, a IA pode pedir preparar_arte numa ficha aprovada com uma pose só. O Studio cria uma cópia em revisão com um mapa menor, de poucas cores, e separa os pedaços que a transparência já separa. A ficha de origem não muda. Nada disso usa modelo de IA no computador.
 
-A comparação sugere uma escala e uma paleta para o mapa auxiliar. Tons próximos podem representar volume, luz e textura. Confira rosto, acessórios e contorno. Mude a escala ou o número de tons e clique em Recalcular se algum detalhe sumir. O erro médio é um indicador numérico, não uma garantia de semelhança.
-
-Confira as regiões na lista e arraste os pontos dourados no original. O esqueleto é estimado para um humanoide. Roupa, barba, objetos e áreas ocultas podem confundir os modelos. Sem detecção confiável, faça as correções com o laço e Partes e blocos. Cancele para descartar ou salve uma ficha preparada em revisão. A caixa de cópia reduzida é opcional.
-
-No ateliê, Ctrl+Alt+G permite agrupar tons na grade de uma ficha preparada mantendo a resolução. Desmarque Agrupar tons para editar o alfa. Na ponte MCP, preparar_arte cria uma ficha em revisão com os modelos já instalados. Após aprovação, ler_mapa consulta a versão reduzida. propor_mapa aplica diferenças RGB só nas células escolhidas e preserva transparência e máscaras protegidas. Para precisão de um pixel nativo, use ler_bloco e propor_bloco. A posição das regiões e dos pontos é fixa. Refaça a preparação se mudar a pose ou a composição.
-
-Os modelos opcionais são baixados no perfil local, fora do ZIP. OpenCV Zoo MediaPipe Pose e Xenova SegFormer B2 Clothes somam cerca de 34 MB. A análise roda localmente. Sem os modelos, use a paleta e componentes separados por transparência.
+No ateliê, Ctrl+Alt+G permite agrupar tons na grade de uma ficha preparada mantendo a resolução. Desmarque Agrupar tons para editar o alfa. Na ponte MCP, preparar_arte cria uma ficha em revisão para a pessoa conferir. Após aprovação, ler_mapa consulta a versão reduzida. propor_mapa aplica diferenças RGB só nas células escolhidas e preserva transparência e máscaras protegidas. Para precisão de um pixel nativo, use ler_bloco e propor_bloco. A posição das regiões é fixa. Refaça a preparação se mudar a pose ou a composição.
 
 PARTES E BLOCOS • 0.7
 
@@ -122,10 +116,9 @@ ESTUDOS E MEMÓRIA
 
 • Estudos universais traz 82 estudos em 18 categorias. Cada um junta um assunto em tópicos, 395 no total, com ilustração e links dos tutoriais originais. Em cada pedido, o Studio escolhe sozinho só os tópicos que combinam. Usar em um pedido leva o estudo aberto, com os tópicos mais próximos da descrição primeiro. Escolher estudos permite marcar tópicos e substituir as sugestões. Pesquisar em tudo busca pelo texto nas bibliotecas e nos projetos locais. Busca visual usa imagens da área aberta.
 • Em Tutoriais pessoais, registre o aprendizado por fonte. Só link indica ausência de uma ficha individual nesse formato. Com resumo e Revisado dependem das notas e da conferência do artista. O Studio não baixa páginas automaticamente.
-• Minha biblioteca é privativa deste perfil do Windows. Importar estudos aceita Markdown e TXT. Os documentos são lidos como texto. Tutoriais pessoais reconhece as listas do Pixelblog, Saint11 e Clip Studio nas notas importadas. Os catálogos particulares não acompanham a distribuição.
+• Minha biblioteca é privativa deste perfil do Windows. Importar estudos aceita Markdown e TXT. Os documentos são lidos como texto, e um arquivo longo vira mais de uma ficha. Tutoriais pessoais reconhece as listas do Pixelblog, Saint11 e Clip Studio nas notas importadas. Os catálogos particulares não acompanham a distribuição.
 • Copiar para cria uma cópia independente. Se você copiar uma ficha pessoal para um projeto, a cópia passa a fazer parte daquele projeto.
-• Cor e forma usa a posição das cores na miniatura. Busca IA ordena as imagens locais pelo assunto digitado. Similar por IA parte de uma imagem. CLIP entende melhor inglês, com tradução local de termos frequentes em português. A classificação pode errar. As miniaturas são representações do primeiro quadro.
-• CLIP usa CPU e cerca de 156 MB de arquivos baixados uma vez. Remover fundo com IA usa U²-Net pequeno, com cerca de 4,6 MB. Os downloads são opcionais em cada computador. A análise é local e o programa não treina um modelo com suas artes.
+• Achar cores parecidas ordena as fichas pela posição das cores na miniatura. As miniaturas representam o primeiro quadro.
 
 ATELIÊ • NOVIDADES DA VERSÃO 0.4
 
@@ -150,7 +143,7 @@ EDIÇÃO
 • Use Seleção para um retângulo ou Laço para contorno livre. A pintura e os ajustes usam a camada atual e ficam limitados ao alvo. Ctrl+D limpa a seleção. Ajustes de tamanho, recorte de tela e divisão de folha atuam na composição inteira.
 • Clique duas vezes no nome de uma camada para renomear. A caixa liga e desliga a visibilidade. As setas mudam a ordem. Ctrl+V adiciona a imagem da área de transferência como outra camada.
 • Reparar área permite preencher uma mancha com os pixels vizinhos, inserir uma imagem de reparo ou usar uma edição remota. O método local mantém o canal alfa. Para partes que faltam, use pintura, arquivo ou IA. Uma máscara final impede que o reparo altere os pixels fora da seleção.
-• Remover fundo por cor trabalha nas bordas da seleção e costuma funcionar bem com fundos uniformes. Recortar assunto com IA tenta identificar o objeto localmente, com prévia. Ao aplicar, cria uma cópia e oculta a original. Uma máscara quase vazia é bloqueada. Para restaurar, desfaça ou oculte a cópia e reexiba a camada anterior.
+• Remover fundo por cor trabalha nas bordas da seleção e costuma funcionar bem com fundos uniformes. Recortar seleção solta um detalhe marcado com o retângulo ou o laço, tirando a cor em volta dele.
 • Comparar coloca duas fichas lado a lado. A contagem exata requer dimensões iguais. Detectar pontos e furos realça pontos isolados e vazios. Analisar inspeciona o quadro e a sequência. Brilhos e partículas intencionais também podem aparecer entre os avisos.
 • Deslocar tile ½ leva emendas para o centro. Repetir tile mostra o encaixe 3 × 3.
 • Atalhos disponíveis no ateliê incluem Ctrl+S para salvar versão, Ctrl+Z para desfazer, Ctrl+Y para refazer e Ctrl+0 para ajustar. Ctrl+N abre uma tela na biblioteca. F5 atualiza as fichas.
@@ -194,14 +187,11 @@ Limites atuais de edição incluem 8.192 px por eixo, 24 megapixels somando cama
 
 COMPONENTES
 
-Python, Qt, PySide6, Shiboken, NumPy, Pillow, OpenCV, ONNX Runtime e PyInstaller. Qt, PySide e Shiboken são bibliotecas dinâmicas com opção LGPLv3. Consulte licenses na distribuição e os projetos de origem.
+Python, Qt, PySide6, Shiboken, NumPy, Pillow, OpenCV e PyInstaller. Qt, PySide e Shiboken são bibliotecas dinâmicas com opção LGPLv3. Consulte licenses na distribuição e os projetos de origem.
 https://download.qt.io/official_releases/
 https://code.qt.io/cgit/pyside/pyside-setup.git/
 https://pyinstaller.org/en/stable/license.html
-https://huggingface.co/Xenova/clip-vit-base-patch32
-https://github.com/openai/CLIP
-https://github.com/xuebinqin/U-2-Net
-https://github.com/danielgatis/rembg
+
 PEDIDOS • VERSÃO 0.5
 
 • Em Pedir arte, marque até três imagens. A função ao lado de cada imagem separa personagem, pose, estilo e objeto. Use Salvar grupo para registrar características fixas de imagens aprovadas.

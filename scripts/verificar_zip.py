@@ -36,13 +36,13 @@ def test_package(root):
         assert db_path.is_file() and process.poll() is None
         db = sqlite3.connect(db_path)
         try:
-            for table in ("cards", "projects", "access", "requests", "clip_vectors"):
+            for table in ("cards", "projects", "access", "requests"):
                 assert not db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone(), (
                     table
                 )
         finally:
             db.close()
-        print("Perfil novo sem fichas, projetos, vetores, pedidos ou vínculos.")
+        print("Perfil novo sem fichas, projetos, pedidos ou vínculos.")
     finally:
         if process.poll() is None:
             process.terminate()

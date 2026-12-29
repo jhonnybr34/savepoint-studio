@@ -45,6 +45,7 @@ class Stage(QWidget):
         self.active = self.hover = None
         self.last = None
         self.cache = None
+        self.drawn = {}
         self.setMinimumSize(420, 420)
         self.setMouseTracking(True)
 
@@ -78,8 +79,16 @@ class Stage(QWidget):
                 return
             if self.cache is None:
                 quality = 1 if self.last is not None else 2
-                im = boneco.draw(self.pose, self.lens(), self.chibi, self.sides, quality=quality, outline=True)
-                self.cache = QPixmap.fromImage(qimage(im))
+                look = self.lens(), self.chibi, self.sides
+                # Tocando em repetição, cada quadro é desenhado só na primeira volta.
+                key = self.pose.r.tobytes(), self.pose.t.tobytes(), look, quality
+                self.cache = self.drawn.get(key)
+                if self.cache is None:
+                    im = boneco.draw(self.pose, *look, quality=quality, outline=True)
+                    self.cache = QPixmap.fromImage(qimage(im))
+                    if len(self.drawn) >= 40:
+                        self.drawn.clear()
+                    self.drawn[key] = self.cache
             p.drawPixmap(self.origin(), self.cache)
             if self.controls:
                 p.setRenderHint(QPainter.RenderHint.Antialiasing)

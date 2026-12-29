@@ -442,9 +442,6 @@ class Bench(Workspace):
         self.side.addWidget(
             btn("Recortar seleção…", self.cut_colors, tip="Tira a cor em volta do detalhe marcado, da borda para o meio, e deixa ele solto")
         )
-        self.side.addWidget(
-            btn("Recortar assunto com IA…", self.cutout, tip="Para um personagem ou objeto inteiro. Para detalhe pequeno, use Recortar seleção")
-        )
         self.side.addWidget(btn("Inspecionar pontos e furos", self.review))
         self.side.addWidget(btn("Reparar seleção…", self.repair))
         # A largura das fontes pode variar entre plataformas e escalas.

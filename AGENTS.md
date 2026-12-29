@@ -24,8 +24,6 @@ py -3.14 -m venv .venv
 
 `--verificar` termina com código 0 quando está tudo certo e grava `diagnostico.json` em `%LOCALAPPDATA%\Save Point Studio`. Para abrir: `.venv\Scripts\python.exe -m savepoint.studio`.
 
-Os modelos de busca visual, recorte e juntas são opcionais. O programa pergunta antes de baixar. Não são necessários para nenhum dos dois métodos abaixo.
-
 ## 2. Ligue o MCP
 
 Mostre à pessoa o que vai mudar e preserve os outros servidores dela. Rode na raiz do repositório:
@@ -107,7 +105,7 @@ Problemas comuns estão em [docs/GUIA-PARA-IA.md](docs/GUIA-PARA-IA.md).
 | `savepoint/biblioteca` | Banco SQLite, importação e pacotes `.sps` |
 | `savepoint/atelie` | Editor, letras, pixels, recorte, correção por marcas |
 | `savepoint/animacao` | Boneco 3D, personagens, exportação, passar a limpo |
-| `savepoint/ia` | Pedidos, direção de arte e modelos opcionais |
+| `savepoint/ia` | Pedidos, direção de arte e mapa de cores |
 | `assets`, `exemplos`, `tests` | Recursos, exemplos em letras e testes |
 
 Rode os testes sem abrir janelas:

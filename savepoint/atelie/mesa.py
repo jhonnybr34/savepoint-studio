@@ -126,33 +126,6 @@ class Inspector(QGraphicsView):
         )
 
 
-def safe_cutout(src, region, mask, segment):
-    from PIL import ImageChops
-
-    box = region or (0, 0, *src.size)
-    roi = src.crop(box)
-    if mask is not None:
-        roi.putalpha(ImageChops.multiply(roi.getchannel("A"), mask.crop(box)))
-    tight = roi.getbbox()
-    if not tight:
-        raise ValueError("A área está vazia.")
-    im = roi.crop(tight)
-    rgb = Image.new("RGBA", im.size, "#eeeeee")
-    rgb.alpha_composite(im)
-    cut = segment(rgb)
-    old = im.getchannel("A")
-    alpha = ImageChops.multiply(old, cut.getchannel("A"))
-    mass = lambda a: sum(i * count for i, count in enumerate(a.histogram()))
-    if mass(alpha) < mass(old) * 0.035 or alpha.getextrema()[1] < 65:
-        raise ValueError("A IA eliminaria quase toda a imagem.")
-    im.putalpha(alpha)
-    out = src.copy()
-    out.paste(im, (tight[0] + box[0], tight[1] + box[1]))
-    if mask is not None:
-        out = Image.composite(out, src, mask)
-    return out
-
-
 class Workspace:
     def setup_files(self):
         self.files = QTabBar()

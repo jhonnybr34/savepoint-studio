@@ -129,22 +129,59 @@ class Model:
         names = [str(n) for n in self.nomes]
         limb = [("arm" in n or "hand" in n or "f_" in n or "thumb" in n
                  or any(w in n for w in ("thigh", "shin", "foot", "toe"))) for n in names]
-        side = np.array([(1 if n.endswith(".L") else 2) if l else 0 for n, l in zip(names, limb)])
-        self.side = side[main]
         kind = np.array([0 if not l else 1 if any(w in n for w in ("thigh", "shin", "foot", "toe")) else 2
                          for n, l in zip(names, limb)])
         head = np.array(["head" in n for n in names])
         # Cabeça, tronco e cada membro, para separar o que se cruza na imagem.
-        self.part = np.where(head, 1, np.where(kind > 0, kind * 2 + self.side_of(names), 0))[main]
-        # O rosto fica marcado para mostrar a direção do olhar.
-        a, b, c = (self.pos[self.tri[:, i]] for i in range(3))
-        n = np.cross(b - a, c - a)
-        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-        center = (a + b + c) / 3
-        head = main == self.index["DEF-head"]
-        top, low = center[head][:, 1].max(), center[head][:, 1].min()
-        level = (center[:, 1] - low) / (top - low)
-        self.face = head & (n[:, 2] > 0.45) & (level > 0.42) & (level < 0.62)
+        parts = np.where(head, 1, np.where(kind > 0, kind * 2 + self.side_of(names), 0))
+        # Quanto cada vértice pertence a cada parte. Misturado por pixel, a divisão do ombro sai lisa.
+        self.share = np.zeros((len(self.pos), 6))
+        for k in range(4):
+            np.add.at(self.share, (np.arange(len(self.pos)), parts[self.jnt[:, k]]), self.wgt[:, k])
+        # Cada braço e cada perna é uma peça solta da malha. O ombro e o quadril são divididos por ela, e não pelo osso.
+        _, spot = np.unique(np.round(self.pos, 5), axis=0, return_inverse=True)
+        links = spot.ravel()[self.tri]
+        shell = np.arange(links.max() + 1)
+        while True:
+            low = shell.copy()
+            np.minimum.at(low, links.ravel(), np.repeat(shell[links].min(1), 3))
+            if (low == shell).all():
+                break
+            shell = low
+        shell = shell[spot.ravel()]
+        for piece in np.unique(shell):
+            mine = shell == piece
+            total = self.share[mine].sum(0)
+            if total[:2].sum() > total[2:].sum():
+                self.share[mine, 2:] = 0
+            else:
+                self.share[mine] = np.eye(6)[total.argmax()]
+        self.part = self.share.argmax(1)[self.tri[:, 0]]
+        self.side = np.where(self.part > 1, 1 + self.part % 2, 0)
+        # Vértices repetidos no mesmo lugar dividem a mesma luz. As juntas escuras continuam com borda própria.
+        ink = np.zeros(len(self.pos))
+        ink[self.tri.ravel()] = np.repeat(self.mat, 3)
+        _, self.weld = np.unique(np.column_stack([np.round(self.pos, 5), ink]), axis=0, return_inverse=True)
+        self.weld = self.weld.ravel()
+        # O rosto fica marcado para mostrar a direção do olhar. Altura e frente são medidas na pose de descanso.
+        normal = self.normals(self.pos)
+        mine = main == self.index["DEF-head"]
+        height = self.pos[np.unique(self.tri[mine])][:, 1]
+        level = (self.pos[:, 1] - height.min()) / (height.max() - height.min())
+        self.head = mine
+        self.sight = np.column_stack([level, normal[:, 2]])
+
+    def normals(self, points):
+        """Direção da superfície em cada vértice, pela média das faces vizinhas. É o que deixa a malha lisa."""
+        a, b, c = (points[self.tri[:, i]] for i in range(3))
+        face = np.cross(b - a, c - a)
+        total = np.zeros((self.weld.max() + 1, 3))
+        spot = self.weld[self.tri]
+        for k in range(3):
+            for axis in range(3):
+                total[:, axis] += np.bincount(spot[:, k], face[:, axis], len(total))
+        total /= np.maximum(np.linalg.norm(total, axis=1, keepdims=True), 1e-12)
+        return total[self.weld]
 
 
 @lru_cache(maxsize=1)
@@ -304,30 +341,64 @@ def draw(pose, camera, chibi=0.0, sides=True, ground=True, quality=2, outline=Fa
     e1, e2 = pts[:, 1] - pts[:, 0], pts[:, 2] - pts[:, 0]
     seen = np.nonzero(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0] < 0)[0]
     seen = seen[np.argsort(depth[m.tri[seen]].mean(1), kind="stable")]
-    a, b, c = (v[m.tri[seen, i]] @ big.matrix.T for i in range(3))
-    n = np.cross(b - a, c - a)
-    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-    shade = 0.5 + 0.6 * np.clip(n @ (LIGHT / np.linalg.norm(LIGHT)), 0, 1)
-    side = m.side[seen] if sides else np.zeros(len(seen), int)
-    color = np.where((m.mat[seen] == 0)[:, None], BODY[side], JOINT[side])
-    color = np.where(m.face[seen][:, None], [40, 52, 74], color)
-    if outline and sides:
-        mean = {k: depth[m.tri[m.side == k]].mean() for k in (1, 2)}
-        far = min(mean, key=mean.get)
-        if abs(mean[1] - mean[2]) > 0.05:
-            color = np.where((side == far)[:, None], color * 0.88, color)
-    color = (color * shade[:, None]).clip(0, 255).astype(int).tolist()
-    corners = np.round(pts[seen] * 16).astype(np.int32)
-    for tri, rgb in zip(corners, color):
-        cv2.fillConvexPoly(canvas, tri, (*rgb, 255), cv2.LINE_8, 4)
-    if outline:
-        ids = np.zeros((big.size, big.size), np.uint8)
-        for tri, part in zip(corners, m.part[seen]):
-            cv2.fillConvexPoly(ids, tri, int(part) + 1, cv2.LINE_8, 4)
-        edge = cv2.morphologyEx(ids, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
-        thick = max(2, round(big.size / 260))
-        edge = cv2.dilate(edge.astype(np.uint8), np.ones((thick, thick), np.uint8)) > 0
-        canvas[edge] = (22, 26, 36, 255)
+    # Primeiro marca qual triângulo aparece em cada pixel. Depois a luz é calculada por pixel, e não por triângulo.
+    # Cada peça é marcada sozinha. Onde duas se atravessam, como coxa e quadril, fica a mais próxima naquele pixel.
+    area = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+    area[np.abs(area) < 1e-9] = 1e-9
+    turn = np.column_stack([e2[:, 1], -e2[:, 0], -e1[:, 1], e1[:, 0]]) / area[:, None]
+    high = depth[m.tri]
+    group = np.maximum(m.part[seen], 1)
+    layers = []
+    for piece in np.unique(group):
+        mine = seen[group == piece]
+        marks = np.zeros((big.size, big.size), np.int32)
+        for k, corners in zip((mine + 1).tolist(), np.round(pts[mine] * 16).astype(np.int32)):
+            cv2.fillConvexPoly(marks, corners, k, cv2.LINE_8, 4)
+        found = np.flatnonzero(marks)
+        tri = marks.ravel()[found] - 1
+        y, x = np.divmod(found, big.size)
+        # Peso de cada canto do triângulo naquele pixel.
+        dx, dy = x - pts[tri, 0, 0], y - pts[tri, 0, 1]
+        w1 = dx * turn[tri, 0] + dy * turn[tri, 1]
+        w2 = dx * turn[tri, 2] + dy * turn[tri, 3]
+        near = high[tri, 0] + (high[tri, 1] - high[tri, 0]) * w1 + (high[tri, 2] - high[tri, 0]) * w2
+        layers.append((found, tri, w1, w2, near.clip(high[tri].min(1), high[tri].max(1))))
+    found, tri, w1, w2, near = (np.concatenate(k) for k in zip(*layers))
+    if len(found):
+        front = np.full(big.size * big.size, -np.inf)
+        np.maximum.at(front, found, near)
+        top = near >= front[found]
+        found, tri, w1, w2 = found[top], tri[top], w1[top], w2[top]
+        y, x = np.divmod(found, big.size)
+        w1, w2 = np.clip(w1, 0, 1).astype(np.float32)[:, None], np.clip(w2, 0, 1).astype(np.float32)[:, None]
+        spots = [m.tri[tri, k] for k in range(3)]
+
+        def mix(values):
+            q0, q1, q2 = (values.astype(np.float32).take(k, 0) for k in spots)
+            return q0 + (q1 - q0) * w1 + (q2 - q0) * w2
+
+        n = mix(m.normals(v) @ big.matrix.T)
+        size = np.sqrt(np.maximum(np.einsum("ij,ij->i", n, n), 1e-12))
+        shade = 0.5 + 0.6 * np.clip(n @ (LIGHT / np.linalg.norm(LIGHT)).astype(np.float32) / size, 0, 1)
+        part = mix(m.share).argmax(1)
+        side = np.where(part > 1, 1 + part % 2, 0) if sides else np.zeros(len(part), int)
+        color = np.where((m.mat[tri] == 0)[:, None], BODY[side], JOINT[side])
+        level, front = mix(m.sight).T
+        color[m.head[tri] & (front > 0.45) & (level > 0.42) & (level < 0.62)] = 40, 52, 74
+        if outline and sides:
+            mean = {k: depth[m.tri[m.side == k]].mean() for k in (1, 2)}
+            far = min(mean, key=mean.get)
+            if abs(mean[1] - mean[2]) > 0.05:
+                color[side == far] *= 0.88
+        canvas[y, x, :3] = (color * shade[:, None]).clip(0, 255)
+        canvas[y, x, 3] = 255
+        if outline:
+            ids = np.zeros((big.size, big.size), np.uint8)
+            ids[y, x] = part + 1
+            edge = cv2.morphologyEx(ids, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
+            thick = max(2, round(big.size / 260))
+            edge = cv2.dilate(edge.astype(np.uint8), np.ones((thick, thick), np.uint8)) > 0
+            canvas[edge] = (22, 26, 36, 255)
     im = Image.fromarray(canvas, "RGBA")
     if quality > 1:
         im = im.resize((camera.size, camera.size), Image.Resampling.BOX)

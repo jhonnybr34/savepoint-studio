@@ -1,5 +1,4 @@
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 import json, unittest
 from PIL import Image
 import numpy as np
@@ -11,8 +10,6 @@ from savepoint.atelie.arte import Piece, encode
 from savepoint.biblioteca.memoria import Library
 from savepoint.atelie.painel_partes import Parts
 from savepoint.atelie.editor import Editor
-from savepoint.ia.painel_preparo import Review
-from savepoint.animacao.intervalos import between
 
 
 class Prepare(unittest.TestCase):
@@ -29,7 +26,7 @@ class Prepare(unittest.TestCase):
         direcao.grant(self.lib, self.p, True)
         yy, xx = np.mgrid[:64, :96]
         self.im = Image.fromarray(np.dstack([xx + 90, yy + 80, xx + yy, 100 + yy]).astype("uint8"))
-        self.doc, self.small, _ = prep.prepare(self.im, False, (48, 32), 32)
+        self.doc, self.small = prep.prepare(self.im, (48, 32), 32)
 
     def test_native(self):
         copy = Piece.unpack(self.doc.pack())
@@ -95,51 +92,28 @@ class Prepare(unittest.TestCase):
         d.reject()
         w.deleteLater()
 
-    def test_landmarks(self):
-        pts = {
-            0: (45, 4),
-            11: (25, 15),
-            12: (65, 15),
-            23: (35, 43),
-            24: (54, 43),
-            25: (25, 54),
-            26: (67, 54),
-        }
-        with patch("savepoint.ia.preparo.analyze", return_value=(pts, None, 0.99)):
-            data = prep.prepare(self.im)
-        d = Review(None, self.im, data)
-        d.points[0] = (25, 7)
-        d.resegment()
-        self.assertEqual(d.doc.prep["points"]["0"], [25, 7])
-        self.assertTrue(any(p.name == "Cabeça" for p in d.doc.frames[0].parts))
-        x = d.doc.prep["points"]
-        mid, _ = between(self.im, self.im, anchors=(x, x))
-        self.assertEqual(mid.tobytes(), self.im.tobytes())
-        d.reject()
-
     def test_mcp_keeps_hidden_rgb(self):
         im = self.im.copy()
         im.putpixel((0, 0), (46, 183, 17, 0))
         key = self.lib.add(
             self.p, dict(title="Teste", notes="", state="Aprovado", category="Arte"), encode(im)
         )
-        with (
-            patch("savepoint.ia.preparo.ready", return_value=True),
-            patch("savepoint.ia.preparo.analyze", return_value=({}, None, 0)),
-        ):
-            r = ponte.invoke(self.lib, "preparar_arte", dict(projeto=self.p, ficha=key))
+        r = ponte.invoke(self.lib, "preparar_arte", dict(projeto=self.p, ficha=key))
         k = json.loads(r[0]["text"])["ficha"]
         self.assertEqual(self.lib.piece(k).frames[0].layers[0].tobytes(), im.tobytes())
 
-    def test_offline_agent(self):
-        card = self.lib.add(
-            self.p, dict(title="X", state="Aprovado", notes="", category="Arte"), encode(self.im)
-        )
-        with patch("savepoint.ia.preparo.ready", return_value=False):
-            self.assertRaises(
-                ValueError,
-                ponte.invoke,
-                self.lib,
-                "preparar_arte",
-                dict(projeto=self.p, ficha=card),
-            )
+    def test_studies_come_back_whole(self):
+        """Um estudo exportado volta como uma ficha só, e não picado por título."""
+        from pathlib import Path
+
+        from savepoint.biblioteca.importar_estudos import import_files
+
+        with TemporaryDirectory() as tmp:
+            f = Path(tmp) / "luz.md"
+            f.write_text("# Luz\n\n" + "\n\n".join(f"## Parte {i}\n" + "texto " * 40 for i in range(9)), "utf8")
+            self.assertEqual(import_files([f], self.lib), 1)
+            self.assertEqual(import_files([f], self.lib), 0)
+            f.write_text(f.read_text("utf8") + "\n\n## Longa\n" + "linha comprida\n" * 900, "utf8")
+            import_files([f], self.lib)
+        card = self.lib.items(0)[0]
+        self.assertEqual((card["title"].split(" · ")[0], card["purpose"]), ("Luz", "Estudo"))
