@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QFileDialog,
     QProgressBar,
+    QSizePolicy,
 )
 
 from savepoint import registro
@@ -30,6 +31,29 @@ def text(s, style="", wrap=False):
     lab.setObjectName(style)
     lab.setWordWrap(wrap)
     return lab
+
+
+class Short(QLabel):
+    """Uma linha que termina em reticências quando não cabe, em vez de cortar a letra no meio."""
+
+    def __init__(self, s="", style=""):
+        super().__init__()
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setObjectName(style)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.setText(s)
+
+    def paintEvent(self, event):
+        whole = self.text()
+        room = self.contentsRect()
+        if self.fontMetrics().horizontalAdvance(whole) <= room.width():
+            return super().paintEvent(event)
+        p = QPainter(self)
+        p.setPen(self.palette().color(self.foregroundRole()))
+        said = self.fontMetrics().elidedText(whole, Qt.TextElideMode.ElideRight, room.width())
+        p.drawText(room, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, said)
+        p.end()
 
 
 def safe(s):
@@ -174,6 +198,11 @@ def form(parent, title, fields):
         else:
             lay.addRow(w)
     lay.addRow(line(None, btn("Cancelar", d.reject), btn(DOES.get(title, "Salvar"), d.accept, "primary")))
+    # Texto com quebra de linha só diz a altura certa depois da largura. Sem isto, os botões subiam em cima da lista.
+    d.ensurePolished()
+    wide = max(400, lay.sizeHint().width())
+    high = max(lay.sizeHint().height(), lay.totalHeightForWidth(wide))
+    d.resize(wide, min(high, d.screen().availableGeometry().height() - 60))
     return d.exec()
 
 

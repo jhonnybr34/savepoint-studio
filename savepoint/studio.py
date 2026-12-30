@@ -1,6 +1,7 @@
 import sys
 import time
-from savepoint.widgets import run_job, warn, confirm, fit, safe, thumb, Empty
+from savepoint.voz import voice
+from savepoint.widgets import Short, run_job, warn, confirm, fit, safe, thumb, Empty
 from PySide6.QtWidgets import QProxyStyle, QTextBrowser, QMenu, QInputDialog, QTabBar, QCheckBox
 from PySide6.QtGui import QDesktopServices, QShortcut
 from PySide6.QtCore import QUrl
@@ -176,6 +177,14 @@ class Art(QWidget):
         p.end()
 
 
+EMPTY = {
+    "Referências": "Nenhuma referência ainda. Em Adicionar → Imagens, traga um exemplo de estilo.",
+    "Em revisão": "Nada para revisar. A arte que a IA entrega aparece aqui.",
+    "Em criação": "Nenhum pedido esperando a IA.",
+    "Aprovadas": "Nenhuma arte aprovada ainda. Abra uma em Para revisar e clique em Aprovar.",
+    "Recusadas": "Nenhuma arte recusada.",
+}
+
 BADGES = {
     "Aprovado": ("Aprovada", "ok"),
     "Em revisão": ("Para revisar", "wait"),
@@ -204,20 +213,14 @@ class Tile(QFrame):
         art = self.art = Art(item)
         art.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         lay.addWidget(art)
-        name = label("", "title")
-        name.setMinimumWidth(0)
-        name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        name.setText(item["title"])
-        lay.addWidget(name)
+        lay.addWidget(Short(item["title"], "title"))
         foot = box(horizontal=True, space=6)
         if item["state"] in BADGES:
             foot.addWidget(badge(item["state"]))
         count = len(item.get("topics") or ())
-        self.caption = label(
+        self.caption = Short(
             item["category"] + (f"  •  {count} tópico" + "s" * (count > 1) if count else ""), "sub"
         )
-        self.caption.setMinimumWidth(0)
-        self.caption.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         foot.addWidget(self.caption, 1)
         lay.addLayout(foot)
         self.setToolTip(safe(item["title"] + "\n" + item["category"]))
@@ -296,7 +299,7 @@ class Form(QDialog):
         lay.addWidget(
             label("Estilo do jogo • pode deixar para depois" if project else "Notas", "section")
         )
-        self.notes = QPlainTextEdit()
+        self.notes = voice(QPlainTextEdit())
         self.notes.setPlainText(data.get("notes", ""))
         self.notes.setPlaceholderText(
             "Ex. pixel art, contorno escuro, cores quentes, clima de vila à noite. Vai junto em todos os pedidos."
@@ -1478,7 +1481,9 @@ class Studio(QMainWindow):
                 self.grid.addWidget(button(f"Montar um personagem\n{tip}", self.cast, "step", "pessoa"), 1, 0, 1, self.cols)
                 return
             if self.items or self.scope <= 0:
-                self.grid.addWidget(label("Nenhuma ficha com estes filtros.", "muted", True), 0, 0, 1, self.cols)
+                looking = self.query.text().strip() or self.bycat.currentIndex() > 0 or self.status.currentIndex() > 0
+                said = "Nenhuma ficha com estes filtros." if looking else EMPTY.get(self.section(), "Nada aqui ainda. Use Adicionar para trazer uma imagem ou nota.")
+                self.grid.addWidget(label(said, "muted", True), 0, 0, 1, self.cols)
                 return
             self.grid.addWidget(label("Comece por aqui", "headline"), 0, 0, 1, self.cols)
             steps = [

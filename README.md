@@ -10,7 +10,7 @@ Estúdio de arte 2D para jogos, no Windows. Você descreve e aprova; a sua IA de
 
 ## Instalar
 
-1. Baixe o arquivo **savepoint-studio-1.0.1-windows.zip** na [página da versão mais nova](https://github.com/jhonnybr34/savepoint-studio/releases/latest).
+1. Baixe o arquivo **savepoint-studio-1.0.3-windows.zip** na [página da versão mais nova](https://github.com/jhonnybr34/savepoint-studio/releases/latest).
 2. Extraia numa pasta sua, como Documentos.
 3. Abra **Save Point Studio.exe**.
 

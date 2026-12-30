@@ -1,6 +1,6 @@
-SAVE POINT STUDIO    /    1.0.1    /    Windows 64 bits
+SAVE POINT STUDIO    /    1.0.3    /    Windows 64 bits
 
-O CAMINHO MAIS CURTO • 1.0.1
+O CAMINHO MAIS CURTO • 1.0.3
 
 1. Adicionar → Imagens: traga a arte do personagem e aprove.
 2. Selecione a arte e clique em Animar no boneco 3D. Escolha a ação, o ângulo e 4 ou 6 desenhos.
@@ -17,6 +17,7 @@ ONDE FICA CADA COISA
 
 À esquerda ficam os projetos e as bibliotecas. Em cima ficam as ações.
 • Pedir arte: descreva, escolha até três imagens e o estilo do desenho.
+• Microfone no canto do campo: fale em vez de digitar. Quem escreve é a digitação por voz do Windows, que precisa de internet e usa o serviço da Microsoft. O atalho é Windows + H.
 • Animar: boneco 3D, quadros soltos, folhas de sprites e vídeo.
 • Adicionar: imagens e notas.
 • Aba Personagens: uma pasta para cada personagem. Entram as fichas postas nele e as que têm o nome dele no começo do título, como “Lia • correr”.

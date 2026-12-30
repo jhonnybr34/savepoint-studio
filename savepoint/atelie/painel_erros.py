@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QDialog, QHBoxLayout, QLineEdit, QScrollArea, QVBo
 from savepoint.atelie import remendo
 from savepoint.ia import outra
 from savepoint.previa import Canvas
+from savepoint.voz import voice
 from savepoint.widgets import btn, combo, confirm, line, qimage, text, warn
 
 
@@ -156,7 +157,7 @@ class ErrorsDialog(QDialog):
     def add(self, area):
         if len(self.marks) >= remendo.MOST:
             return warn(self, f"São até {remendo.MOST} erros por pedido. Mande estes e marque o resto depois.")
-        field = QLineEdit()
+        field = voice(QLineEdit())
         field.setMaxLength(300)
         field.setPlaceholderText("Ex. falta o losango dourado aqui")
         row = QWidget()

@@ -11,6 +11,7 @@ DARK = "#241a08"
 ACCENT = "#f2b84b"
 
 SHAPES = {
+    "microfone": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/>',
     "criar": '<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15v5M16 17.5h5"/>',
     "andar": '<circle cx="13" cy="4.2" r="1.9"/><path d="M12.6 8.5l-1 5.3 3.2 3 1 4.7M11.6 13.8l-2 3.7-3.4 3M12.6 8.5L9 10.2l-1.3 3.3M12.6 8.5l2.6 3 3 .8"/>',
     "mais": '<path d="M12 5v14M5 12h14"/>',

@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QScrollArea, QToolButton, QVBoxLayout, QWidget,
 )
 
+from savepoint.voz import voice
 from savepoint.widgets import btn, combo, form, line, safe, text, warn
 
 # Nome da peça: tamanho em pixels na arte em letras e o que ela é.
@@ -100,7 +101,7 @@ def new_kit(window):
     ready = combo(list(STYLES))
     others = {p["name"]: p["style"] for p in lib.projects() if p["style"].strip()}
     ready.addItems(["Igual ao projeto: " + n for n in others])
-    style = QPlainTextEdit()
+    style = voice(QPlainTextEdit())
     style.setPlaceholderText("Material, cores, contorno, cantos e clima. Ex. madeira clara, folhas nos cantos, tons quentes.")
     style.setFixedHeight(96)
 
@@ -368,7 +369,7 @@ class Kit(QDialog):
 
     def style_(self):
         row, kit = self.lib.project(self.scope), self.lib.kit(self.scope)
-        style = QPlainTextEdit(row["style"])
+        style = voice(QPlainTextEdit(row["style"]))
         style.setFixedHeight(130)
         way = combo(list(WAYS.values()))
         way.setCurrentIndex(list(WAYS).index(kit["way"]))

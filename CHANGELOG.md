@@ -1,5 +1,16 @@
 # Histórico
 
+## 1.0.3
+
+- **Explicação dos menus.** Em Animar → Outros jeitos, a explicação aparecia duas vezes e em cima das opções, às vezes num bloco enorme. Agora é um cartão só, do tamanho do texto, que não cobre nenhuma das listas.
+- **Folha de ícones.** Os botões ficavam em cima do fim da lista. Outras janelas de formulário também passam a abrir na altura certa.
+- **Nomes compridos** terminam em reticências nas fichas e no rodapé do ateliê, em vez de cortar a letra no meio.
+- **Abas vazias** dizem o que fazer. Antes todas mostravam "Nenhuma ficha com estes filtros", mesmo sem filtro nenhum.
+
+## 1.0.2
+
+- **Falar em vez de digitar.** Os campos de descrição têm um microfone: em Pedir arte, no estilo do jogo, em Marcar erros, em Refazer e nas notas. O texto aparece enquanto você fala e dá para corrigir depois. Usa a digitação por voz do Windows, sem baixar nada e sem conta. Precisa de internet, porque quem ouve é o serviço da Microsoft.
+
 ## 1.0.1
 
 - **Registro de erros.** Erros, travamentos e pastas não encontradas ficam anotados sozinhos num arquivo deste computador, com o lugar do código onde aconteceram. Nada é enviado. O arquivo não leva pedidos, artes nem a sua pasta pessoal. Abra em Conexões → Abrir registro de erros.

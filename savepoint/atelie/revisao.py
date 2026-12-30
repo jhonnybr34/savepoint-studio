@@ -3,6 +3,7 @@
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QPlainTextEdit
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
+from savepoint.voz import voice
 from savepoint.widgets import line, text, btn, warn, confirm, qimage, combo
 from savepoint.atelie.arte import encode, decode
 from savepoint.ia.direcao import enqueue, shared, grant
@@ -47,7 +48,7 @@ def review(editor):
 
     pick.currentIndexChanged.connect(update)
     update()
-    note = QPlainTextEdit()
+    note = voice(QPlainTextEdit())
     note.setMaximumHeight(75)
     note.setPlaceholderText(
         "O que deve ser corrigido? Exemplo: manter uma única lâmina no machado."

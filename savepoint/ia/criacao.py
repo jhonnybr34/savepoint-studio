@@ -32,6 +32,7 @@ from savepoint.ia.direcao import (
 )
 from savepoint.ia import outra
 from savepoint.ia.gerador import generate, masked_input, DEFAULT_MODEL
+from savepoint.voz import voice
 from savepoint.widgets import Empty, thumb, btn, text, combo, line, form, run_job, confirm, safe, warn
 
 
@@ -81,7 +82,7 @@ def repair_area(parent, src, rect, selection=None):
         ]
     )
     l.addWidget(action)
-    prompt = QPlainTextEdit()
+    prompt = voice(QPlainTextEdit())
     prompt.setPlaceholderText("Descreva somente o que precisa ser corrigido.")
     prompt.hide()
     action.currentIndexChanged.connect(lambda n: prompt.setVisible(n == 2))
@@ -313,7 +314,7 @@ def hand_over(parent, lib, codes, app=None):
 
 def redo(window, item):
     """Refaz uma arte recebida em outra conversa, com o erro apontado."""
-    note = QPlainTextEdit()
+    note = voice(QPlainTextEdit())
     note.setPlaceholderText("Ex. No quadro 3 a perna laranja precisa ir para a frente. Ele não segura xícara.")
     note.setMaximumHeight(110)
     help_ = text(
@@ -395,13 +396,13 @@ class Creation(QDialog):
         for w in (self.grid_size, self.grid_colors, self.grid_frames):
             grid_row.addWidget(w)
         a.addWidget(self.grid_box)
-        self.goal = QPlainTextEdit()
+        self.goal = voice(QPlainTextEdit())
         self.goal.setPlaceholderText(
             "Ex. O personagem andando de lado, segurando o livro. Diga a vista, a ação e o que não pode mudar."
         )
         self.goal.setMaximumHeight(96)
         a.addWidget(self.goal)
-        self.rules = QLineEdit()
+        self.rules = voice(QLineEdit())
         self.rules.setPlaceholderText("Algo a evitar? Ex. sem xícara, sem chapéu")
         a.addWidget(self.rules)
         a.addWidget(text("Imagens de apoio, até 3", "section"))
@@ -891,7 +892,7 @@ class Creation(QDialog):
         name = QLineEdit(current.get("name", ""))
         name.setMaxLength(64)
         name.setPlaceholderText("Ex. Vila do lago • fachadas")
-        rules = QPlainTextEdit()
+        rules = voice(QPlainTextEdit())
         rules.setPlainText(current.get("rules", ""))
         rules.setPlaceholderText(
             "Ex. Todas as janelas são redondas. Mantenha o reboco claro e o telhado de ardósia."

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from savepoint.atelie.arte import Frame, Piece
 from savepoint.atelie.letras import apart
+from savepoint.voz import voice
 from savepoint.widgets import btn, fit, line, qimage, run_job, text, warn
 
 OPPOSITE = {
@@ -620,7 +621,7 @@ class NewLook(QDialog):
             it.setCheckState(Qt.CheckState.Unchecked)
             self.kinds.addItem(it)
         self.tip = text("", "muted", True)
-        self.how = QPlainTextEdit()
+        self.how = voice(QPlainTextEdit())
         self.how.setMaximumHeight(90)
         self.how.setPlaceholderText("Como fica? Descreva só o que muda.")
         for w in (text("Nome", "section"), self.name, text("O que muda", "section"), self.kinds, self.tip, self.how):

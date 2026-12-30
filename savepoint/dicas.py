@@ -1,7 +1,7 @@
 """Explicações de cada tela. Aparecem sozinhas na primeira vez que a tela abre e voltam com F1."""
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PySide6.QtWidgets import QApplication, QDialogButtonBox, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QLabel, QMenu, QPushButton
 
 from savepoint.guia import MAIN, Guide, field
 
@@ -304,7 +304,6 @@ MENUS = {
     "Pixel art por letras…": "Cada letra vira um pixel. Bom para ícones e para reduzir uma arte pronta.",
     "Projeto…": "Uma pasta para um jogo, com as artes e o estilo dele.",
     "Kit de interface…": "Botões, painéis e barras no mesmo estilo.",
-    "Buscar imagem por descrição…": "Acha uma arte pelo que aparece nela, mesmo com outro nome.",
     "Tutoriais pessoais…": "Sua lista de aulas da internet.",
     "Estilo do projeto…": "Cores, traço e clima que vão em todos os pedidos.",
     "Agentes e pedidos…": "O que a sua IA pode ver e os pedidos parados.",
@@ -357,6 +356,9 @@ class Card(QLabel):
             self.show_text(self.lines(self.menu.actions()))
 
     def point(self, action):
+        if action not in self.menu.actions():
+            # O Qt repete aqui o aviso da lista de dentro, que já tem o próprio cartão.
+            return self.hide()
         self.first_now = False
         if action.menu():
             # A outra lista abre neste lugar, com o próprio cartão.
@@ -367,13 +369,23 @@ class Card(QLabel):
         if not said or not self.menu.isVisible():
             return self.hide()
         self.setText(said)
+        # A altura mínima anterior entra na conta do Qt: sem zerar, o cartão cresce e nunca volta.
+        self.setMinimumHeight(0)
         self.setFixedHeight(self.heightForWidth(self.width()))
         room = self.menu.screen().availableGeometry()
         box = self.menu.geometry()
         x = box.right() + 8
         if x + self.width() > room.right():
-            x = box.left() - self.width() - 8
+            # Numa lista de dentro, pula também a de fora, para não cobrir as opções dela.
+            opened = [m.geometry().left() for m in QApplication.topLevelWidgets() if isinstance(m, QMenu) and m.isVisible()]
+            x = min([box.left(), *opened]) - self.width() - 8
         y = box.top() + (self.menu.actionGeometry(action).top() if action else 0)
+        if x < room.left():
+            # Sem espaço dos dois lados, fica embaixo da lista, ou em cima dela.
+            x = min(box.left(), room.right() - self.width())
+            y = box.bottom() + 8
+            if y + self.height() > room.bottom():
+                y = box.top() - self.height() - 8
         self.move(QPoint(max(room.left(), x), max(room.top(), min(y, room.bottom() - self.height()))))
         self.show()
 

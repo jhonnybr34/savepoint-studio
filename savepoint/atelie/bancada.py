@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QListWidget,
 )
 from savepoint.atelie.arte import Piece, blank, decode, filtered, check_size
-from savepoint.widgets import btn, text, line, spin, combo, confirm, warn, qimage
+from savepoint.widgets import Short, btn, text, line, spin, combo, confirm, warn, qimage
 
 # Traçados vetoriais de 24 unidades para os botões de ferramenta.
 PATHS = {
@@ -467,8 +467,7 @@ class Bench(Workspace):
         tl.addWidget(self.strip)
         main.addWidget(self.time_panel)
         self.show_time(len(self.doc.frames) > 1)
-        self.info = text("Espaço + arraste para navegar. Botão direito coleta cor.", "muted")
-        self.info.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.info = Short("Espaço + arraste para navegar. Botão direito coleta cor.", "muted")
         self.coords = text("0 , 0 px", "sub")
         self.zoom_label = text("100%", "section")
         self.zoom_label.setMinimumWidth(51)
